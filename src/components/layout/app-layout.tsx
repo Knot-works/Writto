@@ -26,15 +26,20 @@ export function AppLayout() {
   if (loading || !profileLoaded || !user || !profile) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <div
+          role="status"
+          aria-label="Loading"
+          className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-foreground motion-reduce:animate-none"
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen paper-texture">
+    <div className="min-h-screen">
       <Header />
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      {/* Bottom padding keeps content clear of the mobile tab bar */}
+      <main className="mx-auto max-w-6xl px-4 pb-[calc(3.5rem+env(safe-area-inset-bottom)+2rem)] pt-8 sm:px-6 md:pb-8">
         <Outlet />
       </main>
     </div>

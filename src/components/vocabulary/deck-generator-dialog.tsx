@@ -16,24 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Loader2,
-  Sparkles,
-  Check,
-  AlertCircle,
-  Briefcase,
-  Monitor,
-  MessageCircle,
-  Plane,
-  GraduationCap,
-  Heart,
-  ChevronLeft,
-  Wand2,
-  Minus,
-  Plus,
-  FolderPlus,
-  Folder,
-} from "lucide-react";
+import { Loader2, AlertCircle, ChevronLeft, Minus, Plus } from "lucide-react";
+import { SegmentedControl } from "@/components/vocabulary/segmented-control";
 import type { Level, VocabDeck } from "@/types";
 
 interface DeckGeneratorDialogProps {
@@ -49,12 +33,12 @@ interface DeckGeneratorDialogProps {
 }
 
 const CATEGORIES = [
-  { id: "business", label: "ビジネス", icon: Briefcase },
-  { id: "it", label: "IT・テクノロジー", icon: Monitor },
-  { id: "daily", label: "日常会話", icon: MessageCircle },
-  { id: "travel", label: "旅行", icon: Plane },
-  { id: "academic", label: "学術・論文", icon: GraduationCap },
-  { id: "medical", label: "医療・健康", icon: Heart },
+  { id: "business", label: "ビジネス" },
+  { id: "it", label: "IT・テクノロジー" },
+  { id: "daily", label: "日常会話" },
+  { id: "travel", label: "旅行" },
+  { id: "academic", label: "学術・論文" },
+  { id: "medical", label: "医療・健康" },
 ];
 
 const VOCAB_TYPES: { id: VocabGenerationType; label: string; desc: string }[] = [
@@ -293,57 +277,59 @@ export function DeckGeneratorDialog({
     setSelectedItems(new Set());
   };
 
+  const maxCount = isFreePlan ? Math.min(COUNT_MAX, remainingSlots) : COUNT_MAX;
+
+  const chipClass = (selected: boolean, disabled = false) =>
+    `inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm transition-[background-color,border-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+      disabled
+        ? "cursor-not-allowed border-border text-muted-foreground opacity-40"
+        : selected
+        ? "border-primary bg-primary/5 font-medium text-foreground"
+        : "border-border bg-card text-foreground hover:bg-muted"
+    }`;
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden p-0">
+      <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
         {/* Header */}
-        <div className="relative px-8 pt-6 pb-5 border-b border-border/50 shrink-0">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5" />
-          <DialogHeader className="relative">
-            <DialogTitle className="flex items-center gap-3 font-serif text-2xl">
-              <Wand2 className="h-6 w-6 text-primary" />
-              単語デッキを生成
-            </DialogTitle>
+        <div className="shrink-0 border-b border-border px-6 pb-4 pt-6 sm:px-8">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl">単語デッキを生成</DialogTitle>
           </DialogHeader>
         </div>
 
-        <div className="overflow-y-auto flex-1 min-h-0">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {step === "input" ? (
-            <div className="px-8 py-6 space-y-6">
+            <div className="space-y-6 px-6 py-6 sm:px-8">
               {/* Theme input */}
               <div className="space-y-2">
-                <label className="text-base font-medium">テーマ・キーワード</label>
+                <label htmlFor="deck-theme" className="text-sm font-semibold">テーマ・キーワード</label>
                 <Input
+                  id="deck-theme"
                   value={theme}
                   onChange={(e) => setTheme(e.target.value)}
-                  placeholder="例: プレゼンテーション, 海外旅行, プログラミング..."
-                  className="h-12 text-base"
+                  placeholder="例: プレゼンテーション、海外旅行、プログラミング"
+                  className="h-11 text-base"
                 />
               </div>
 
               {/* Category selection */}
               <div className="space-y-2">
-                <label className="text-base font-medium">
+                <p className="text-sm font-semibold">
                   カテゴリ
-                  <span className="text-sm font-normal text-muted-foreground ml-2">（任意）</span>
-                </label>
-                <div className="flex flex-wrap gap-2.5">
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">任意</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
                   {CATEGORIES.map((cat) => {
-                    const Icon = cat.icon;
                     const isSelected = selectedCategory === cat.id;
                     return (
                       <button
                         key={cat.id}
+                        type="button"
+                        aria-pressed={isSelected}
                         onClick={() => handleCategoryClick(cat.id)}
-                        className={`
-                          flex items-center gap-2 px-4 py-2.5 rounded-lg border text-base transition-all
-                          ${isSelected
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border hover:border-primary/50"
-                          }
-                        `}
+                        className={chipClass(isSelected)}
                       >
-                        <Icon className="h-4 w-4" />
                         {cat.label}
                       </button>
                     );
@@ -353,104 +339,73 @@ export function DeckGeneratorDialog({
 
               {/* Vocab type */}
               <div className="space-y-2">
-                <label className="text-base font-medium">種類</label>
-                <div className="flex gap-3">
-                  {VOCAB_TYPES.map((type) => {
-                    const isSelected = vocabType === type.id;
-                    return (
-                      <button
-                        key={type.id}
-                        onClick={() => setVocabType(type.id)}
-                        className={`
-                          flex-1 py-3 px-4 rounded-xl border-2 text-base font-medium transition-all
-                          ${isSelected
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border hover:border-primary/40"
-                          }
-                        `}
-                      >
-                        {type.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className="text-sm font-semibold">種類</p>
+                <SegmentedControl
+                  fullWidth
+                  label="種類"
+                  value={vocabType}
+                  onChange={setVocabType}
+                  options={VOCAB_TYPES.map((type) => ({ value: type.id, label: type.label }))}
+                />
               </div>
 
               {/* Level */}
               <div className="space-y-2">
-                <label className="text-base font-medium">難易度</label>
-                <div className="grid grid-cols-4 gap-2">
-                  {LEVELS.map((lvl) => {
-                    const isSelected = level === lvl.id;
-                    return (
-                      <button
-                        key={lvl.id}
-                        onClick={() => setLevel(lvl.id)}
-                        className={`
-                          py-3 px-2 rounded-xl border-2 transition-all text-center
-                          ${isSelected
-                            ? "border-primary bg-primary/10"
-                            : "border-border hover:border-primary/40"
-                          }
-                        `}
-                      >
-                        <span className={`block text-base font-medium ${isSelected ? "text-primary" : ""}`}>
-                          {lvl.label}
-                        </span>
-                        <span className="block text-[11px] text-muted-foreground mt-0.5">
-                          {lvl.desc}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className="text-sm font-semibold">難易度</p>
+                <SegmentedControl
+                  fullWidth
+                  className="grid grid-cols-2 sm:flex"
+                  label="難易度"
+                  value={level}
+                  onChange={setLevel}
+                  options={LEVELS.map((lvl) => ({ value: lvl.id, label: lvl.label, hint: lvl.desc }))}
+                />
               </div>
 
               {/* Count */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-base font-medium">生成数</label>
+                <div className="flex items-baseline justify-between">
+                  <label htmlFor="deck-count" className="text-sm font-semibold">生成数</label>
                   {isFreePlan && remainingSlots < COUNT_MAX && (
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-xs tabular-nums text-muted-foreground">
                       残り{remainingSlots}件
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-3">
                   {/* Stepper control */}
-                  <div className="flex items-center rounded-lg border border-border bg-background overflow-hidden">
+                  <div className="flex items-center overflow-hidden rounded-lg border border-border bg-card">
                     <button
+                      type="button"
                       onClick={() => setCount(Math.max(COUNT_MIN, count - COUNT_STEP))}
                       disabled={count <= COUNT_MIN}
-                      className="flex items-center justify-center w-12 h-12 hover:bg-muted/50 transition-colors disabled:opacity-30"
+                      className="flex h-10 w-10 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
                       aria-label="減らす"
                     >
-                      <Minus className="h-5 w-5" />
+                      <Minus className="h-4 w-4" strokeWidth={1.75} />
                     </button>
                     <input
+                      id="deck-count"
                       type="number"
                       value={count}
                       onChange={(e) => {
                         const val = parseInt(e.target.value, 10);
                         if (!isNaN(val)) {
-                          const maxAllowed = isFreePlan ? Math.min(COUNT_MAX, remainingSlots) : COUNT_MAX;
-                          setCount(Math.max(COUNT_MIN, Math.min(maxAllowed, val)));
+                          setCount(Math.max(COUNT_MIN, Math.min(maxCount, val)));
                         }
                       }}
                       min={COUNT_MIN}
-                      max={isFreePlan ? Math.min(COUNT_MAX, remainingSlots) : COUNT_MAX}
-                      className="w-16 h-12 text-center text-xl font-medium bg-transparent border-x border-border focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      max={maxCount}
+                      className="h-10 w-14 border-x border-border bg-transparent text-center text-base font-medium tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                     <button
-                      onClick={() => {
-                        const maxAllowed = isFreePlan ? Math.min(COUNT_MAX, remainingSlots) : COUNT_MAX;
-                        setCount(Math.min(maxAllowed, count + COUNT_STEP));
-                      }}
-                      disabled={count >= (isFreePlan ? Math.min(COUNT_MAX, remainingSlots) : COUNT_MAX)}
-                      className="flex items-center justify-center w-12 h-12 hover:bg-muted/50 transition-colors disabled:opacity-30"
+                      type="button"
+                      onClick={() => setCount(Math.min(maxCount, count + COUNT_STEP))}
+                      disabled={count >= maxCount}
+                      className="flex h-10 w-10 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
                       aria-label="増やす"
                     >
-                      <Plus className="h-5 w-5" />
+                      <Plus className="h-4 w-4" strokeWidth={1.75} />
                     </button>
                   </div>
 
@@ -461,17 +416,11 @@ export function DeckGeneratorDialog({
                       return (
                         <button
                           key={preset}
+                          type="button"
+                          aria-pressed={count === preset}
                           onClick={() => !isDisabled && setCount(preset)}
                           disabled={isDisabled}
-                          className={`
-                            px-4 py-2.5 rounded-lg text-sm font-medium transition-all
-                            ${count === preset
-                              ? "bg-primary/15 text-primary"
-                              : isDisabled
-                              ? "bg-muted/30 text-muted-foreground/40 cursor-not-allowed"
-                              : "bg-muted/50 hover:bg-muted text-muted-foreground"
-                            }
-                          `}
+                          className={`${chipClass(count === preset, isDisabled)} tabular-nums`}
                         >
                           {preset}
                         </button>
@@ -482,86 +431,76 @@ export function DeckGeneratorDialog({
               </div>
 
               {error && (
-                <div className="flex items-center gap-2 p-4 rounded-lg bg-destructive/10 text-destructive text-base">
-                  <AlertCircle className="h-5 w-5 shrink-0" />
+                <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
                   {error}
-                </div>
+                </p>
               )}
             </div>
           ) : (
-            <div className="px-8 py-6 space-y-4">
+            <div className="space-y-4 px-6 py-6 sm:px-8">
               {/* Selection header */}
-              <div className="flex items-center justify-between">
-                <p className="text-base">
-                  <span className="font-semibold text-primary text-lg">{selectedItems.size}件</span>
-                  <span className="text-muted-foreground ml-1">選択中</span>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm">
+                  <span className="font-semibold tabular-nums">{selectedItems.size}件</span>
+                  <span className="ml-1 text-muted-foreground">選択中</span>
                   {isFreePlan && (
-                    <span className="text-muted-foreground ml-2">（残り{remainingSlots}件）</span>
+                    <span className="ml-2 tabular-nums text-muted-foreground">残り{remainingSlots}件</span>
                   )}
                 </p>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="sm" onClick={handleSelectAll} className="h-9 px-3 text-sm">
+                <div className="flex gap-1">
+                  <Button variant="ghost" size="sm" onClick={handleSelectAll}>
                     全選択
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={handleDeselectAll} className="h-9 px-3 text-sm">
+                  <Button variant="ghost" size="sm" onClick={handleDeselectAll}>
                     全解除
                   </Button>
                 </div>
               </div>
 
               {/* Generated items */}
-              <div className="space-y-2 max-h-[28vh] overflow-y-auto">
+              <ul className="max-h-[32vh] divide-y divide-border overflow-y-auto rounded-xl border border-border bg-card">
                 {generatedItems.map((item, index) => {
                   const isSelected = selectedItems.has(index);
                   const isDisabled = !isSelected && isFreePlan && selectedItems.size >= remainingSlots;
 
                   return (
-                    <div
-                      key={index}
-                      onClick={() => !isDisabled && handleToggleItem(index)}
-                      className={`
-                        flex items-center gap-4 p-3.5 rounded-lg border transition-all
-                        ${isSelected ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"}
-                        ${isDisabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                      `}
-                    >
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={() => handleToggleItem(index)}
-                        disabled={isDisabled}
-                        className="h-5 w-5"
-                      />
-                      <div className="flex-1 min-w-0 flex items-center gap-3">
-                        <span className="font-medium font-mono text-base">{item.term}</span>
-                        <span className={`text-xs px-2 py-1 rounded ${item.type === "word" ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"}`}>
+                    <li key={index}>
+                      <label
+                        className={`flex items-center gap-3 px-4 py-3 transition-colors ${
+                          isDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-muted/60"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => handleToggleItem(index)}
+                          disabled={isDisabled}
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+                          <span lang="en" className="font-medium">{item.term}</span>
+                          <span className="min-w-0 truncate text-sm text-muted-foreground">{item.meaning}</span>
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
                           {item.type === "word" ? "単語" : "表現"}
                         </span>
-                        <span className="text-sm text-muted-foreground truncate">{item.meaning}</span>
-                      </div>
-                    </div>
+                      </label>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
 
               {/* Save destination */}
-              <div className="space-y-2.5 pt-4 border-t border-border/50">
-                <label className="text-base font-medium">保存先</label>
-                <div className="flex flex-wrap gap-2.5">
+              <div className="space-y-2 border-t border-border pt-4">
+                <p className="text-sm font-semibold">保存先</p>
+                <div className="flex flex-wrap gap-2">
                   {/* New deck option */}
                   <button
+                    type="button"
+                    aria-pressed={saveDestination === "new"}
                     onClick={() => canCreateNewDeck && setSaveDestination("new")}
                     disabled={!canCreateNewDeck}
-                    className={`
-                      flex items-center gap-2 px-4 py-2.5 rounded-lg border text-base transition-all
-                      ${!canCreateNewDeck
-                        ? "opacity-40 cursor-not-allowed"
-                        : saveDestination === "new"
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border hover:border-primary/50"
-                      }
-                    `}
+                    className={chipClass(saveDestination === "new", !canCreateNewDeck)}
                   >
-                    <FolderPlus className="h-4 w-4" />
                     新規デッキ
                   </button>
 
@@ -571,21 +510,14 @@ export function DeckGeneratorDialog({
                     return (
                       <button
                         key={deck.id}
+                        type="button"
+                        aria-pressed={saveDestination === deck.id}
                         onClick={() => !isDeckFull && setSaveDestination(deck.id)}
                         disabled={isDeckFull}
-                        className={`
-                          flex items-center gap-2 px-4 py-2.5 rounded-lg border text-base transition-all
-                          ${isDeckFull
-                            ? "opacity-40 cursor-not-allowed"
-                            : saveDestination === deck.id
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border hover:border-primary/50"
-                          }
-                        `}
+                        className={chipClass(saveDestination === deck.id, isDeckFull)}
                       >
-                        <Folder className="h-4 w-4" />
-                        <span className="truncate max-w-[120px]">{deck.name}</span>
-                        <span className="text-sm text-muted-foreground">({deck.vocabCount})</span>
+                        <span className="max-w-[140px] truncate">{deck.name}</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{deck.vocabCount}</span>
                       </button>
                     );
                   })}
@@ -595,85 +527,56 @@ export function DeckGeneratorDialog({
                     value={newDeckName}
                     onChange={(e) => setNewDeckName(e.target.value.slice(0, DECK_NAME_MAX_LENGTH))}
                     placeholder="デッキ名を入力"
-                    className="h-11 text-base mt-2"
+                    aria-label="デッキ名"
+                    className="mt-2 h-10"
                     maxLength={DECK_NAME_MAX_LENGTH}
                   />
                 )}
               </div>
 
               {error && (
-                <div className="flex items-center gap-2 p-4 rounded-lg bg-destructive/10 text-destructive text-base">
-                  <AlertCircle className="h-5 w-5 shrink-0" />
+                <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
                   {error}
-                </div>
+                </p>
               )}
             </div>
           )}
         </div>
 
         {/* Footer actions */}
-        <div className="px-8 py-5 border-t border-border/50 bg-muted/30 shrink-0">
+        <div className="shrink-0 border-t border-border px-6 py-4 sm:px-8">
           {step === "input" ? (
-            <div className="flex justify-end gap-4">
-              <Button
-                variant="ghost"
-                onClick={handleClose}
-                className="px-6 h-12 text-base"
-              >
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={handleClose} className="h-11 px-5">
                 キャンセル
               </Button>
               <Button
                 onClick={handleGenerate}
                 disabled={!theme.trim() || generating}
-                className="gap-2 px-8 h-12 text-base"
+                className="h-11 gap-2 px-6"
               >
-                {generating ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    生成中...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-5 w-5" />
-                    生成する
-                  </>
-                )}
+                {generating && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />}
+                {generating ? "生成中" : "生成する"}
               </Button>
             </div>
           ) : (
-            <div className="flex justify-between">
-              <Button
-                variant="ghost"
-                onClick={handleBack}
-                className="gap-2 h-12 text-base"
-              >
-                <ChevronLeft className="h-5 w-5" />
+            <div className="flex items-center justify-between gap-2">
+              <Button variant="ghost" onClick={handleBack} className="h-11 gap-1.5 px-3">
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                 戻る
               </Button>
-              <div className="flex gap-4">
-                <Button
-                  variant="ghost"
-                  onClick={handleClose}
-                  className="px-6 h-12 text-base"
-                >
+              <div className="flex gap-2">
+                <Button variant="ghost" onClick={handleClose} className="hidden h-11 px-5 sm:inline-flex">
                   キャンセル
                 </Button>
                 <Button
                   onClick={handleSave}
                   disabled={selectedItems.size === 0 || saving || (saveDestination === "new" && !newDeckName.trim())}
-                  className="gap-2 px-8 h-12 text-base"
+                  className="h-11 gap-2 px-6"
                 >
-                  {saving ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      保存中...
-                    </>
-                  ) : (
-                    <>
-                      <Check className="h-5 w-5" />
-                      {selectedItems.size}件を追加
-                    </>
-                  )}
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />}
+                  {saving ? "保存中" : `${selectedItems.size}件を追加`}
                 </Button>
               </div>
             </div>

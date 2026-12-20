@@ -83,105 +83,84 @@ export function WebViewGuideModal({ onDismiss }: WebViewGuideModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={handleDismiss}
     >
       <div
-        className="w-full max-w-sm animate-in fade-in zoom-in-95 duration-200"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="webview-guide-title"
+        className="w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_64px_-16px_rgb(0_0_0/0.2)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-[0.97] motion-safe:duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="rounded-2xl bg-card shadow-2xl overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-br from-primary/10 to-accent/10 px-6 py-8 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-              <ExternalLink className="h-8 w-8 text-primary" />
-            </div>
-            <h2 className="font-serif text-xl font-bold">
-              {isLine ? "外部ブラウザで開きますか？" : "ブラウザで開いてください"}
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {appName}のアプリ内ブラウザでは
-              <br />
-              Googleログインが利用できません
-            </p>
+        <div className="px-6 pb-2 pt-6">
+          <h2 id="webview-guide-title" className="font-serif text-xl">
+            {isLine ? "外部ブラウザで開きますか？" : "ブラウザで開いてください"}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {appName}のアプリ内ブラウザでは、Googleログインが利用できません。
+          </p>
+        </div>
+
+        {isLine ? (
+          /* LINE: Single button to open in browser */
+          <div className="px-6 pb-6 pt-4">
+            <Button className="h-11 w-full" onClick={handleOpenInBrowser}>
+              <ExternalLink className="size-4" strokeWidth={1.75} />
+              ブラウザで開く
+            </Button>
           </div>
+        ) : (
+          /* Other apps: Instructions */
+          <>
+            <div className="px-6 pb-6 pt-4">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <IconComponent className="size-4 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+                ブラウザで開く手順
+              </p>
 
-          {isLine ? (
-            /* LINE: Single button to open in browser */
-            <div className="px-6 py-6">
-              <Button
-                className="w-full gap-2"
-                onClick={handleOpenInBrowser}
-              >
-                <ExternalLink className="h-4 w-4" />
-                ブラウザで開く
-              </Button>
-            </div>
-          ) : (
-            /* Other apps: Instructions */
-            <>
-              <div className="px-6 py-6">
-                <div className="mb-4 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <IconComponent className="h-4 w-4" />
-                  <span>ブラウザで開く手順</span>
-                </div>
+              <ol className="mt-3 space-y-2">
+                {instructions.steps.map((step, index) => (
+                  <li key={index} className="flex items-baseline gap-3 text-sm leading-relaxed">
+                    <span className="w-4 shrink-0 text-right tabular-nums text-muted-foreground">{index + 1}</span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
 
-                <ol className="space-y-3">
-                  {instructions.steps.map((step, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                        {index + 1}
-                      </span>
-                      <span className="pt-0.5 text-sm leading-relaxed">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-
-                {/* Visual hint for menu position */}
-                <div className="mt-6 rounded-lg border border-dashed border-border/60 bg-muted/30 p-4">
-                  <div className="relative h-12 w-full rounded bg-muted/50">
-                    {/* Simulated browser header */}
-                    <div
-                      className={`absolute flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground animate-pulse ${
-                        instructions.position === "top-right"
-                          ? "right-2 top-1"
-                          : instructions.position === "bottom-right"
-                          ? "right-2 bottom-1"
-                          : "left-2 top-1"
-                      }`}
-                    >
-                      <IconComponent className="h-3.5 w-3.5" />
-                    </div>
-                    <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs text-muted-foreground">
-                      ここをタップ →
-                    </div>
+              {/* Where the menu sits in the in-app browser */}
+              <div className="mt-5 rounded-lg border border-border bg-muted/50 p-3" aria-hidden="true">
+                <div className="relative h-10 w-full rounded-md border border-border bg-card">
+                  <div
+                    className={`absolute flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground ${
+                      instructions.position === "top-right"
+                        ? "right-1.5 top-1"
+                        : instructions.position === "bottom-right"
+                        ? "right-1.5 bottom-1"
+                        : "left-1.5 top-1"
+                    }`}
+                  >
+                    <IconComponent className="size-3.5" strokeWidth={2} />
+                  </div>
+                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs text-muted-foreground">
+                    ここをタップ
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* Actions */}
-              <div className="border-t border-border/60 px-6 py-4">
-                <Button
-                  variant="outline"
-                  className="w-full gap-2"
-                  onClick={handleCopyUrl}
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      コピーしました
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" />
-                      URLをコピーして開く
-                    </>
-                  )}
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
+            {/* Actions */}
+            <div className="flex flex-col gap-2 border-t border-border px-6 py-4">
+              <Button variant="outline" className="h-11 w-full" onClick={handleCopyUrl}>
+                {copied ? <Check className="size-4" strokeWidth={1.75} /> : <Copy className="size-4" strokeWidth={1.75} />}
+                {copied ? "コピーしました" : "URLをコピーして開く"}
+              </Button>
+              <Button variant="ghost" className="w-full text-muted-foreground" onClick={handleDismiss}>
+                閉じる
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

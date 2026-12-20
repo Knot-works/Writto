@@ -1,36 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
 import { callSubmitFeedback, type FeedbackCategory } from "@/lib/functions";
 import { Analytics } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogPortal,
-} from "@/components/ui/dialog";
-import { Dialog as DialogPrimitive, VisuallyHidden } from "radix-ui";
-import {
-  MessageSquare,
-  Bug,
-  Lightbulb,
-  MessageCircle,
-  Loader2,
-  Check,
-  Send,
-  AlertCircle,
-} from "lucide-react";
+import { Dialog, DialogPortal } from "@/components/ui/dialog";
+import { Dialog as DialogPrimitive } from "radix-ui";
+import { Check, Loader2 } from "lucide-react";
 
+const MODAL_OVERLAY_CLASS =
+  "fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0";
 const MODAL_CONTENT_CLASS =
-  "fixed left-1/2 top-1/2 z-50 w-full max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-border/60 bg-card p-0 shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95";
+  "fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-card shadow-[0_24px_64px_-16px_rgb(0_0_0/0.2)] outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.97] data-[state=open]:zoom-in-[0.97]";
 
 const MAX_CONTENT_LENGTH = 500;
-
-const CATEGORY_ICONS: Record<FeedbackCategory, typeof Bug> = {
-  bug: Bug,
-  feature: Lightbulb,
-  other: MessageCircle,
-};
+const CATEGORIES: FeedbackCategory[] = ["bug", "feature", "other"];
 
 interface FeedbackModalProps {
   open: boolean;
@@ -44,6 +28,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = async () => {
     if (!content.trim()) return;
@@ -89,191 +74,87 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content className={MODAL_CONTENT_CLASS} aria-describedby={undefined}>
-          <DialogPrimitive.Title asChild>
-            <VisuallyHidden.Root>{t("feedback.title")}</VisuallyHidden.Root>
-          </DialogPrimitive.Title>
+        <DialogPrimitive.Overlay className={MODAL_OVERLAY_CLASS} />
+        <DialogPrimitive.Content
+          className={MODAL_CONTENT_CLASS}
+          aria-describedby="feedback-description"
+          onOpenAutoFocus={(e) => {
+            // Start in the text field rather than on the first category
+            e.preventDefault();
+            textareaRef.current?.focus();
+          }}
+        >
+          {submitted ? (
+            /* Success State */
+            <div className="p-6 sm:p-8" role="status">
+              <DialogPrimitive.Title className="flex items-center gap-2 font-serif text-2xl">
+                <Check className="size-5 text-primary" strokeWidth={2} aria-hidden="true" />
+                {t("feedback.success.title")}
+              </DialogPrimitive.Title>
+              <p id="feedback-description" className="mt-1 text-sm text-muted-foreground">
+                {t("feedback.success.message")}
+              </p>
+            </div>
+          ) : error ? (
+            /* Error State */
+            <div className="p-6 sm:p-8" role="alert">
+              <DialogPrimitive.Title className="font-serif text-2xl">{t("feedback.error.title")}</DialogPrimitive.Title>
+              <p id="feedback-description" className="mt-1 text-sm text-muted-foreground">
+                {error}
+              </p>
+              <Button variant="outline" onClick={handleRetry} className="mt-6">
+                {t("feedback.error.backToEdit")}
+              </Button>
+            </div>
+          ) : (
+            /* Form State */
+            <div className="p-6 sm:p-8">
+              <DialogPrimitive.Title className="font-serif text-2xl">{t("feedback.title")}</DialogPrimitive.Title>
+              <p id="feedback-description" className="mt-1 text-sm text-muted-foreground">
+                {t("feedback.subtitle")}
+              </p>
 
-          <AnimatePresence mode="wait">
-            {submitted ? (
-              /* Success State */
-              <motion.div
-                key="success"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                className="px-6 py-12 text-center"
-              >
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 300,
-                    damping: 20,
-                    delay: 0.1,
-                  }}
-                  className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10"
-                >
-                  <motion.div
-                    initial={{ scale: 0, rotate: -180 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 300,
-                      damping: 20,
-                      delay: 0.2,
-                    }}
-                  >
-                    <Check className="h-8 w-8 text-green-500" />
-                  </motion.div>
-                </motion.div>
-                <motion.p
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="mt-4 font-serif text-xl"
-                >
-                  {t("feedback.success.title")}
-                </motion.p>
-                <motion.p
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                  className="mt-2 text-sm text-muted-foreground"
-                >
-                  {t("feedback.success.message")}
-                </motion.p>
-              </motion.div>
-            ) : error ? (
-              /* Error State */
-              <motion.div
-                key="error"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                className="px-6 py-12 text-center"
-              >
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 300,
-                    damping: 20,
-                    delay: 0.1,
-                  }}
-                  className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10"
-                >
-                  <AlertCircle className="h-8 w-8 text-destructive" />
-                </motion.div>
-                <motion.p
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2 }}
-                  className="mt-4 font-serif text-xl"
-                >
-                  {t("feedback.error.title")}
-                </motion.p>
-                <motion.p
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="mt-2 text-sm text-muted-foreground"
-                >
-                  {error}
-                </motion.p>
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                  className="mt-6"
-                >
-                  <Button
-                    variant="outline"
-                    onClick={handleRetry}
-                    className="gap-2 rounded-xl"
-                  >
-                    {t("feedback.error.backToEdit")}
-                  </Button>
-                </motion.div>
-              </motion.div>
-            ) : (
-              /* Form State */
-              <motion.div
-                key="form"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-              >
-                {/* Header */}
-                <div className="px-6 pt-6 pb-4 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                    <MessageSquare className="h-6 w-6 text-primary" />
-                  </div>
-                  <p className="mt-3 font-serif text-xl">{t("feedback.title")}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t("feedback.subtitle")}
-                  </p>
-                </div>
+              {/* Category */}
+              <div role="group" className="mt-6 flex gap-1 rounded-lg bg-muted p-1">
+                {CATEGORIES.map((key) => {
+                  const selected = category === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setCategory(key)}
+                      className={`h-9 flex-auto whitespace-nowrap rounded-md px-2 text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150 sm:text-sm ${
+                        selected
+                          ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {t(`feedback.categories.${key}`)}
+                    </button>
+                  );
+                })}
+              </div>
 
-                {/* Content */}
-                <div className="px-6 pb-6 space-y-4">
-                  {/* Category Selection */}
-                  <div className="flex gap-2">
-                    {(["bug", "feature", "other"] as FeedbackCategory[]).map((key) => {
-                      const Icon = CATEGORY_ICONS[key];
-                      return (
-                        <button
-                          key={key}
-                          onClick={() => setCategory(key)}
-                          className={`flex-1 flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${
-                            category === key
-                              ? "border-primary bg-primary/5 text-primary"
-                              : "border-border/60 hover:border-primary/30"
-                          }`}
-                        >
-                          <Icon className="h-5 w-5" />
-                          <span className="text-xs font-medium">{t(`feedback.categories.${key}`)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+              {/* Content */}
+              <Textarea
+                ref={textareaRef}
+                value={content}
+                onChange={(e) => setContent(e.target.value.slice(0, MAX_CONTENT_LENGTH))}
+                placeholder={t(`feedback.placeholders.${category}`)}
+                aria-label={t("feedback.title")}
+                className="mt-4 min-h-[160px] resize-none"
+              />
+              <p className="mt-2 text-right text-xs tabular-nums text-muted-foreground">
+                {content.length}/{MAX_CONTENT_LENGTH}
+              </p>
 
-                  {/* Content Input */}
-                  <Textarea
-                    value={content}
-                    onChange={(e) => setContent(e.target.value.slice(0, MAX_CONTENT_LENGTH))}
-                    placeholder={t(`feedback.placeholders.${category}`)}
-                    className="resize-none min-h-[160px]"
-                  />
-                  <p className="text-right text-xs text-muted-foreground">
-                    {content.length}/{MAX_CONTENT_LENGTH}
-                  </p>
-
-                  {/* Submit Button */}
-                  <Button
-                    onClick={handleSubmit}
-                    disabled={!content.trim() || submitting}
-                    className="w-full gap-2 rounded-xl"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        {t("feedback.submitting")}
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4" />
-                        {t("feedback.submit")}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              <Button onClick={handleSubmit} disabled={!content.trim() || submitting} className="mt-4 h-11 w-full">
+                {submitting && <Loader2 className="size-4 animate-spin" />}
+                {submitting ? t("feedback.submitting") : t("feedback.submit")}
+              </Button>
+            </div>
+          )}
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>

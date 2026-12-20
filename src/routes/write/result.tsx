@@ -8,9 +8,7 @@ import { useUpgradeModal } from "@/contexts/upgrade-modal-context";
 import { useTypeLabels } from "@/lib/translations";
 import { getWriting } from "@/lib/firestore";
 import { toast } from "sonner";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { RankBadge } from "@/components/writing/rank-badge";
 import { ChatPanel } from "@/components/writing/chat-panel";
 import { SentenceFeedback } from "@/components/writing/sentence-feedback";
@@ -18,19 +16,7 @@ import { StructureAnalysis } from "@/components/writing/structure-analysis";
 import { LearningPoints } from "@/components/writing/learning-points";
 import { SelectionPopover } from "@/components/ui/selection-popover";
 import { GradingInProgress } from "@/components/writing/grading-in-progress";
-import {
-  ArrowLeft,
-  BookOpen,
-  PenLine,
-  ArrowRight,
-  Copy,
-  Check,
-  MessageCircle,
-  FileText,
-  Volume2,
-  Square,
-  Crown,
-} from "lucide-react";
+import { ArrowLeft, PenLine, Copy, Check, MessageCircle, Volume2, Square } from "lucide-react";
 import type { Writing, Improvement } from "@/types";
 
 export default function ResultPage() {
@@ -82,20 +68,9 @@ export default function ResultPage() {
         refreshTokenUsage();
         toast.custom(
           () => (
-            <div className="w-[360px] rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-4 shadow-lg">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                  <Crown className="h-5 w-5 text-amber-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-amber-900">
-                    {t("writing.mode.rateLimitReached")}
-                  </p>
-                  <p className="mt-1 text-sm text-amber-700/80">
-                    {t("writing.mode.upgradePrompt")}
-                  </p>
-                </div>
-              </div>
+            <div className="w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-4 shadow-[0_8px_24px_rgb(0_0_0/0.08)]">
+              <p className="text-sm font-medium">{t("writing.mode.rateLimitReached")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("writing.mode.upgradePrompt")}</p>
             </div>
           ),
           { duration: 4000 }
@@ -221,36 +196,31 @@ export default function ResultPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl space-y-6 px-4">
-        {/* Header skeleton */}
-        <div className="flex items-center gap-4">
+      <div className="mx-auto max-w-3xl space-y-8" aria-busy="true">
+        <div className="flex items-center justify-between">
           <div className="skeleton h-8 w-24" />
-          <div className="ml-auto skeleton h-4 w-32" />
+          <div className="skeleton h-4 w-28" />
         </div>
-
-        {/* Score skeleton */}
-        <div className="rounded-2xl border border-border/60 bg-card p-6">
-          <div className="flex items-center gap-6">
-            <div className="skeleton h-20 w-20 rounded-xl" />
-            <div className="flex-1 space-y-3">
-              <div className="skeleton h-6 w-32" />
-              <div className="flex gap-3">
-                <div className="skeleton h-10 w-14 rounded-lg" />
-                <div className="skeleton h-10 w-14 rounded-lg" />
-                <div className="skeleton h-10 w-14 rounded-lg" />
-                <div className="skeleton h-10 w-14 rounded-lg" />
-              </div>
+        <div className="rounded-2xl border border-border bg-card">
+          <div className="space-y-2 border-b border-border px-6 py-4">
+            <div className="skeleton h-3 w-10" />
+            <div className="skeleton h-4 w-3/4" />
+          </div>
+          <div className="flex items-end gap-10 px-6 py-5">
+            <div className="skeleton h-11 w-14" />
+            <div className="grid flex-1 grid-cols-4 gap-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-10 w-10" />
+              ))}
             </div>
           </div>
         </div>
-
-        {/* Feedback skeleton */}
-        <div className="space-y-4">
-          <div className="skeleton h-6 w-40" />
-          <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-3">
+        <div className="space-y-3">
+          <div className="skeleton h-5 w-32" />
+          <div className="space-y-3 rounded-2xl border border-border bg-card p-6">
             <div className="skeleton h-4 w-full" />
+            <div className="skeleton h-4 w-11/12" />
             <div className="skeleton h-4 w-4/5" />
-            <div className="skeleton h-4 w-3/4" />
           </div>
         </div>
       </div>
@@ -259,227 +229,175 @@ export default function ResultPage() {
 
   if (!writing) {
     return (
-      <div className="mx-auto max-w-4xl space-y-6 px-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-          <ArrowLeft className="mr-1.5 h-4 w-4" />
+      <div className="mx-auto max-w-3xl">
+        <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" onClick={() => navigate(-1)}>
+          <ArrowLeft className="size-4" strokeWidth={1.75} />
           {t("common.back")}
         </Button>
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 py-12">
-            <p className="font-medium">{t("writing.result.notFound")}</p>
-            <Button asChild>
-              <Link to="/write">{t("writing.result.tryNewPrompt")}</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="mt-8">
+          <p className="font-medium">{t("writing.result.notFound")}</p>
+          <Button asChild className="mt-4">
+            <Link to="/write">{t("writing.result.tryNewPrompt")}</Link>
+          </Button>
+        </div>
       </div>
     );
   }
 
   const { feedback } = writing;
+  const axes = [
+    { key: "grammar", rank: feedback.grammarRank },
+    { key: "vocabulary", rank: feedback.vocabularyRank },
+    { key: "structure", rank: feedback.structureRank },
+    { key: "content", rank: feedback.contentRank },
+  ] as const;
 
   return (
-    <div className="flex gap-6">
-      {/* Main Content Area */}
-      <div className="min-w-0 flex-1 space-y-8">
+    <div className="flex justify-center gap-6">
+      {/* Main column */}
+      <div className="w-full min-w-0 max-w-3xl flex-1 space-y-10 pb-10">
         {/* Header */}
-        <div className="flex items-center gap-4 animate-fade-in">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")}>
-            <ArrowLeft className="mr-1.5 h-4 w-4" />
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" onClick={() => navigate("/dashboard")}>
+            <ArrowLeft className="size-4" strokeWidth={1.75} />
             {t("writing.result.toHome")}
           </Button>
-          <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-            <span>{getModeLabel(writing.mode)}</span>
-            <span>・</span>
-            <span>{t("common.wordCount", { count: writing.wordCount })}</span>
-          </div>
-          {/* Chat toggle */}
+          <p className="ml-auto truncate text-sm tabular-nums text-muted-foreground">
+            {getModeLabel(writing.mode)}・{t("common.wordCount", { count: writing.wordCount })}
+          </p>
           {!chatOpen && (
             <Button
+              variant="outline"
               size="sm"
-              className="gap-1.5 bg-primary/90 hover:bg-primary shadow-md shadow-primary/20"
+              aria-label={t("writing.result.askQuestion")}
               onClick={() => setChatOpen(true)}
             >
-              <MessageCircle className="h-4 w-4" />
+              <MessageCircle className="size-4" strokeWidth={1.75} />
               <span className="hidden sm:inline">{t("writing.result.askQuestion")}</span>
             </Button>
           )}
         </div>
 
-        {/* Score Card - Compact */}
-        <div className="animate-fade-in-up stagger-1">
-          <Card className="border-primary/20 overflow-hidden">
-            <CardContent className="p-0">
-              {/* Prompt */}
-              <div className="border-b border-border/40 bg-muted/30 px-6 py-4">
-                <div className="flex items-start gap-3">
-                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <p className="text-sm text-foreground/80">{writing.prompt}</p>
+        {/* Prompt and ranks */}
+        <section className="rounded-2xl border border-border bg-card">
+          <div className="border-b border-border px-5 py-4 sm:px-6">
+            <p className="text-xs text-muted-foreground">{t("writing.result.prompt")}</p>
+            <p lang="en" className="mt-1 text-[15px] font-medium leading-snug">
+              {writing.prompt}
+            </p>
+          </div>
+
+          <div className="flex items-end gap-6 px-5 py-5 sm:gap-10 sm:px-6">
+            <RankBadge rank={feedback.overallRank} size="lg" label={t("writing.result.overall")} />
+            <dl className="grid flex-1 grid-cols-4 gap-2 sm:flex sm:flex-none sm:gap-10">
+              {axes.map(({ key, rank }) => (
+                <div key={key} className="flex flex-col gap-1.5">
+                  <dt className="text-xs text-muted-foreground">{t(`types.skills.${key}`)}</dt>
+                  <dd>
+                    <RankBadge rank={rank} size="md" />
+                  </dd>
                 </div>
-              </div>
+              ))}
+            </dl>
+          </div>
 
-              {/* Ranks */}
-              <div className="p-6">
-                <div className="flex flex-col items-center gap-6 sm:flex-row">
-                  <RankBadge rank={feedback.overallRank} size="lg" label={t("writing.result.overall")} />
-                  <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
-                    <RankBadge rank={feedback.grammarRank} size="sm" label={t("types.skills.grammar")} />
-                    <RankBadge rank={feedback.vocabularyRank} size="sm" label={t("types.skills.vocabulary")} />
-                    <RankBadge rank={feedback.structureRank} size="sm" label={t("types.skills.structure")} />
-                    <RankBadge rank={feedback.contentRank} size="sm" label={t("types.skills.content")} />
-                  </div>
-                </div>
+          {feedback.summary && (
+            <p className="border-t border-border px-5 py-4 text-[15px] leading-relaxed sm:px-6">
+              {feedback.summary}
+            </p>
+          )}
+        </section>
 
-                {/* Summary */}
-                {feedback.summary && (
-                  <div className="mt-5 rounded-xl bg-muted/40 px-4 py-3">
-                    <p className="text-[15px] leading-relaxed text-foreground/80">
-                      {feedback.summary}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        {/* Your answer with corrections */}
+        <SentenceFeedback
+          userAnswer={writing.userAnswer}
+          improvements={feedback.improvements}
+          onAskAbout={handleAskAboutImprovement}
+          onAskAboutSelection={handleAskAboutSelection}
+        />
 
-        {/* Sentence Feedback - Your answer with inline corrections */}
-        <div className="animate-fade-in-up stagger-2">
-          <SentenceFeedback
+        {/* Structure */}
+        {feedback.structureAnalysis && (
+          <StructureAnalysis
             userAnswer={writing.userAnswer}
-            improvements={feedback.improvements}
-            onAskAbout={handleAskAboutImprovement}
+            structureAnalysis={feedback.structureAnalysis}
             onAskAboutSelection={handleAskAboutSelection}
           />
-        </div>
-
-        {/* Structure Analysis - Show text structure */}
-        {feedback.structureAnalysis && (
-          <div className="animate-fade-in-up stagger-3">
-            <StructureAnalysis
-              userAnswer={writing.userAnswer}
-              structureAnalysis={feedback.structureAnalysis}
-              onAskAboutSelection={handleAskAboutSelection}
-            />
-          </div>
         )}
 
-        {/* Learning Points - Add to vocabulary */}
-        <div className="animate-fade-in-up stagger-4">
-          <LearningPoints
-            vocabularyItems={feedback.vocabularyItems}
-            sourcePrompt={writing.prompt}
-          />
-        </div>
+        {/* Words and expressions to save */}
+        <LearningPoints vocabularyItems={feedback.vocabularyItems} sourcePrompt={writing.prompt} />
 
-        {/* Model Answer */}
-        <div className="space-y-4 animate-fade-in-up stagger-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-              <BookOpen className="h-4 w-4 text-primary" />
+        {/* Model answer */}
+        <section>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-sans text-base font-semibold tracking-normal">{t("writing.result.modelAnswer")}</h2>
+            <div className="-mr-2 flex gap-1">
+              <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={handleSpeak}>
+                {isSpeaking ? (
+                  <>
+                    <Square className="size-4" strokeWidth={1.75} />
+                    {t("writing.result.stop")}
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="size-4" strokeWidth={1.75} />
+                    {t("writing.result.play")}
+                  </>
+                )}
+              </Button>
+              <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={handleCopyModelAnswer}>
+                {copied ? (
+                  <>
+                    <Check className="size-4" strokeWidth={1.75} />
+                    {t("writing.result.copied")}
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-4" strokeWidth={1.75} />
+                    {t("writing.result.copy")}
+                  </>
+                )}
+              </Button>
             </div>
-            <h2 className="font-serif text-lg font-medium">{t("writing.result.modelAnswer")}</h2>
           </div>
+          <div className="mt-3 rounded-2xl border border-border bg-card px-5 py-4 sm:px-6 sm:py-5">
+            <SelectionPopover onAsk={handleAskAboutSelection}>
+              <p lang="en" className="select-text whitespace-pre-wrap text-base leading-[1.9] sm:text-[17px]">
+                {feedback.modelAnswer}
+              </p>
+            </SelectionPopover>
+          </div>
+        </section>
 
-          <Card className="border-primary/10 bg-gradient-to-br from-primary/[0.02] to-transparent">
-            <CardContent className="p-6 space-y-4">
-              <SelectionPopover onAsk={handleAskAboutSelection}>
-                <p className="whitespace-pre-wrap leading-[1.9] text-foreground/90 select-text">
-                  {feedback.modelAnswer}
-                </p>
-              </SelectionPopover>
-              <Separator className="bg-border/40" />
-              <div className="flex justify-end gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1.5 text-xs"
-                  onClick={handleSpeak}
-                >
-                  {isSpeaking ? (
-                    <>
-                      <Square className="h-3.5 w-3.5 text-primary" />
-                      {t("writing.result.stop")}
-                    </>
-                  ) : (
-                    <>
-                      <Volume2 className="h-3.5 w-3.5" />
-                      {t("writing.result.play")}
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1.5 text-xs"
-                  onClick={handleCopyModelAnswer}
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                      {t("writing.result.copied")}
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      {t("writing.result.copy")}
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Next Challenge CTA */}
-        <div className="animate-fade-in-up stagger-6 pb-8">
-          <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-accent/5">
-            <CardContent className="p-6">
-              <div className="flex flex-col items-center gap-4 text-center">
-                <p className="text-sm text-muted-foreground">
-                  {t("writing.result.continuePrompt")}
-                </p>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <Button
-                    variant="outline"
-                    className="gap-2"
-                    onClick={() => navigate(`/write/${writing.mode}`)}
-                  >
-                    <PenLine className="h-4 w-4" />
-                    {t("writing.result.practicesSameMode")}
-                  </Button>
-                  <Button
-                    className="gap-2 bg-primary hover:bg-primary/90 shadow-md shadow-primary/20"
-                    onClick={() => navigate("/write")}
-                  >
-                    {t("writing.result.nextChallenge")}
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Next step */}
+        <div className="flex flex-col-reverse gap-2 border-t border-border pt-8 sm:flex-row sm:justify-end">
+          <Button variant="outline" size="lg" onClick={() => navigate(`/write/${writing.mode}`)}>
+            <PenLine className="size-4" strokeWidth={1.75} />
+            {t("writing.result.practicesSameMode")}
+          </Button>
+          <Button size="lg" onClick={() => navigate("/write")}>
+            {t("writing.result.nextChallenge")}
+          </Button>
         </div>
       </div>
 
-      {/* Chat Side Panel */}
+      {/* Chat side panel */}
       {chatOpen && (
         <>
-          {/* Mobile overlay backdrop */}
+          {/* Mobile backdrop */}
           <div
-            className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-40 bg-black/30 lg:hidden"
             onClick={() => setChatOpen(false)}
           />
 
-          {/* Panel */}
           <aside
             className={[
-              "z-50 flex flex-col overflow-hidden rounded-xl border border-border/60 bg-card shadow-lg",
-              // Mobile: fixed slide-in from right
-              "fixed inset-y-0 right-0 w-[340px] rounded-l-xl rounded-r-none lg:rounded-xl",
+              "z-50 flex flex-col overflow-hidden border border-border bg-card",
+              // Mobile: fixed sheet from the right
+              "fixed inset-y-0 right-0 w-[min(360px,calc(100vw-2.5rem))] rounded-l-2xl shadow-[0_24px_64px_-16px_rgb(0_0_0/0.25)]",
               // Desktop: sticky side column
-              "lg:relative lg:inset-auto lg:w-[360px] lg:shrink-0 lg:shadow-none",
-              "lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)]",
+              "lg:sticky lg:top-24 lg:inset-auto lg:w-[360px] lg:max-h-[calc(100vh-7rem)] lg:shrink-0 lg:self-start lg:rounded-2xl lg:shadow-none",
             ].join(" ")}
           >
             <ChatPanel

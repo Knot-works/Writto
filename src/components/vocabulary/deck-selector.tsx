@@ -15,15 +15,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  ChevronDown,
-  FolderOpen,
-  Trash2,
-  BookOpen,
-  Sparkles,
-  AlertTriangle,
-  Pencil,
-} from "lucide-react";
+import { Check, ChevronDown, Trash2, Pencil } from "lucide-react";
 import type { VocabDeck } from "@/types";
 
 const DECK_NAME_MAX_LENGTH = 50;
@@ -94,52 +86,34 @@ export function DeckSelector({
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            className="gap-2 h-11 px-4 justify-between min-w-[200px]"
+            className="h-10 min-w-[220px] max-w-full justify-between gap-3 px-3"
           >
-            <div className="flex items-center gap-2">
-              {selectedDeck ? (
-                <>
-                  <Sparkles className="h-4 w-4 text-primary" />
-                  <span className="font-medium truncate max-w-[150px]">
-                    {selectedDeck.name}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    ({selectedDeck.vocabCount})
-                  </span>
-                </>
-              ) : (
-                <>
-                  <BookOpen className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium">My単語帳</span>
-                  <span className="text-xs text-muted-foreground">
-                    ({defaultVocabCount})
-                  </span>
-                </>
-              )}
-            </div>
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate font-medium">
+                {selectedDeck ? selectedDeck.name : "My単語帳"}
+              </span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {selectedDeck ? selectedDeck.vocabCount : defaultVocabCount}
+              </span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-[300px]">
+        <DropdownMenuContent align="start" className="w-[min(320px,calc(100vw-2rem))] rounded-xl p-1">
           {/* Default deck */}
           <DropdownMenuItem
             onClick={() => onSelect(null)}
-            className={`flex items-center gap-3 p-3 cursor-pointer ${
-              selectedDeckId === null ? "bg-primary/5" : ""
-            }`}
+            className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5"
           >
-            <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-muted">
-              <BookOpen className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="font-medium">My単語帳</p>
-              <p className="text-xs text-muted-foreground">
-                手動で追加した単語
-              </p>
+              <p className="text-xs text-muted-foreground">手動で追加した単語</p>
             </div>
-            <span className="text-sm text-muted-foreground">
-              {defaultVocabCount}
-            </span>
+            <span className="text-sm tabular-nums text-muted-foreground">{defaultVocabCount}</span>
+            <Check
+              className={`h-4 w-4 shrink-0 text-primary ${selectedDeckId === null ? "" : "invisible"}`}
+              strokeWidth={1.75}
+            />
           </DropdownMenuItem>
 
           {decks.length > 0 && <DropdownMenuSeparator />}
@@ -149,48 +123,44 @@ export function DeckSelector({
             <DropdownMenuItem
               key={deck.id}
               onClick={() => onSelect(deck.id)}
-              className={`flex items-center gap-3 p-3 cursor-pointer group ${
-                selectedDeckId === deck.id ? "bg-primary/5" : ""
-              }`}
+              className="group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5"
             >
-              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10">
-                <Sparkles className="h-4 w-4 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{deck.name}</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{deck.name}</p>
                 {deck.description && (
-                  <p className="text-xs text-muted-foreground truncate">
-                    {deck.description}
-                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{deck.description}</p>
                 )}
               </div>
-              <div className="flex items-center gap-0.5">
-                <span className="text-sm text-muted-foreground mr-1">
-                  {deck.vocabCount}
-                </span>
+              <span className="text-sm tabular-nums text-muted-foreground">{deck.vocabCount}</span>
+              <div className="flex items-center">
                 <button
+                  type="button"
                   onClick={(e) => handleRenameClick(deck, e)}
-                  className="p-1.5 rounded hover:bg-muted text-muted-foreground/60 hover:text-foreground transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   aria-label="デッキ名を変更"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
                 <button
+                  type="button"
                   onClick={(e) => handleDeleteClick(deck, e)}
-                  className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground/60 hover:text-destructive transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                   aria-label="デッキを削除"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
               </div>
+              <Check
+                className={`h-4 w-4 shrink-0 text-primary ${selectedDeckId === deck.id ? "" : "invisible"}`}
+                strokeWidth={1.75}
+              />
             </DropdownMenuItem>
           ))}
 
           {decks.length === 0 && (
-            <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-              <FolderOpen className="h-8 w-8 mx-auto mb-2 opacity-30" />
+            <div className="px-3 py-3 text-sm text-muted-foreground">
               <p>AIデッキはまだありません</p>
-              <p className="text-xs mt-1">「AI生成」から作成できます</p>
+              <p className="mt-0.5 text-xs">「AI生成」から作成できます</p>
             </div>
           )}
         </DropdownMenuContent>
@@ -200,10 +170,7 @@ export function DeckSelector({
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              デッキを削除しますか？
-            </DialogTitle>
+            <DialogTitle className="font-serif text-xl">デッキを削除しますか</DialogTitle>
             <DialogDescription className="pt-2">
               「{deckToDelete?.name}」とその中の
               <span className="font-medium text-foreground">
@@ -223,7 +190,7 @@ export function DeckSelector({
               variant="destructive"
               onClick={handleConfirmDelete}
             >
-              削除する
+              デッキを削除
             </Button>
           </div>
         </DialogContent>
@@ -233,7 +200,7 @@ export function DeckSelector({
       <Dialog open={renameDialogOpen} onOpenChange={setRenameDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>デッキ名を変更</DialogTitle>
+            <DialogTitle className="font-serif text-xl">デッキ名を変更</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <div className="space-y-2">
@@ -245,7 +212,7 @@ export function DeckSelector({
                 maxLength={DECK_NAME_MAX_LENGTH}
               />
               <p className="text-xs text-muted-foreground text-right">
-                {newDeckName.length}/{DECK_NAME_MAX_LENGTH}
+                <span className="tabular-nums">{newDeckName.length}/{DECK_NAME_MAX_LENGTH}</span>
               </p>
             </div>
             <div className="flex justify-end gap-3">

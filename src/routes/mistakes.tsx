@@ -3,28 +3,15 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/auth-context";
 import { getMistakes, deleteMistake } from "@/lib/firestore";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import {
-  AlertCircle,
-  Check,
-  FileText,
-  PenLine,
-  BarChart3,
-} from "lucide-react";
+import { Check, PenLine } from "lucide-react";
 import type { MistakeEntry, AnalysisPeriod } from "@/types";
 
 const PERIOD_KEYS: AnalysisPeriod[] = ["7d", "30d", "3m", "all"];
 
-const TYPE_COLORS = {
-  grammar: "bg-rose-500/10 text-rose-600 border-rose-500/20",
-  vocabulary: "bg-amber-500/10 text-amber-600 border-amber-500/20",
-  structure: "bg-sky-500/10 text-sky-600 border-sky-500/20",
-  content: "bg-violet-500/10 text-violet-600 border-violet-500/20",
-};
+const TYPES = ["grammar", "vocabulary", "structure", "content"] as const;
 
 export default function MistakesPage() {
   const { t, i18n } = useTranslation("app");
@@ -82,14 +69,18 @@ export default function MistakesPage() {
     };
   }, [mistakes]);
 
-  // Max for percentage calculation
-  const maxCount = Math.max(
-    stats.grammar,
-    stats.vocabulary,
-    stats.structure,
-    stats.content,
-    1
-  );
+  const summaryText =
+    stats.grammar > stats.vocabulary &&
+    stats.grammar > stats.structure &&
+    stats.grammar > stats.content
+      ? t("mistakes.summary.grammarFocus")
+      : stats.vocabulary > stats.structure && stats.vocabulary > stats.content
+      ? t("mistakes.summary.vocabularyFocus")
+      : stats.structure > stats.content
+      ? t("mistakes.summary.structureFocus")
+      : stats.content > 0
+      ? t("mistakes.summary.contentFocus")
+      : t("mistakes.summary.goodProgress");
 
   if (loading) {
     return (
@@ -101,231 +92,127 @@ export default function MistakesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
           <h1 className="font-serif text-3xl">{t("mistakes.title")}</h1>
-          <p className="text-muted-foreground">
-            {t("mistakes.subtitle")}
-          </p>
+          <p className="mt-1 text-muted-foreground">{t("mistakes.subtitle")}</p>
         </div>
-        <Button asChild>
-          <Link to="/write" className="gap-2">
-            <PenLine className="h-4 w-4" />
+        <Button asChild className="self-start">
+          <Link to="/write">
+            <PenLine className="h-4 w-4" strokeWidth={1.75} />
             {t("mistakes.actions.practice")}
           </Link>
         </Button>
       </div>
 
-      {/* Period Filter */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">{t("mistakes.periodFilter.label")}</span>
-        {PERIOD_KEYS.map((p) => (
-          <Button
-            key={p}
-            variant={period === p ? "default" : "outline"}
-            size="sm"
-            onClick={() => setPeriod(p)}
-          >
-            {t(`mistakes.periodFilter.${p}`)}
-          </Button>
-        ))}
-      </div>
+      {/* Filters */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-muted-foreground">{t("mistakes.periodFilter.label")}</span>
+          <div className="inline-flex rounded-lg bg-muted p-0.5" role="group">
+            {PERIOD_KEYS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={period === p}
+                onClick={() => setPeriod(p)}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ${
+                  period === p
+                    ? "bg-card text-foreground shadow-[0_0_0_1px_var(--border)]"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {t(`mistakes.periodFilter.${p}`)}
+              </button>
+            ))}
+          </div>
+        </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(["grammar", "vocabulary", "structure", "content"] as const).map(
-          (type) => (
-            <Card
-              key={type}
-              className={`cursor-pointer transition-all ${
-                typeFilter === type
-                  ? "ring-2 ring-primary ring-offset-2"
-                  : "hover:shadow-md"
-              }`}
-              onClick={() =>
-                setTypeFilter(typeFilter === type ? "all" : type)
-              }
-            >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <Badge
-                    variant="outline"
-                    className={TYPE_COLORS[type]}
-                  >
-                    {t(`mistakes.types.${type}`)}
-                  </Badge>
-                  <span className="font-serif text-xl font-bold">
-                    {stats[type]}
-                  </span>
-                </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      type === "grammar"
-                        ? "bg-rose-500"
-                        : type === "vocabulary"
-                        ? "bg-amber-500"
-                        : type === "structure"
-                        ? "bg-sky-500"
-                        : "bg-violet-500"
-                    }`}
-                    style={{
-                      width: `${(stats[type] / maxCount) * 100}%`,
-                    }}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          )
-        )}
-      </div>
-
-      {/* Type Filter Tabs */}
-      <div className="flex items-center justify-between">
-        <Tabs
-          value={typeFilter}
-          onValueChange={setTypeFilter}
-        >
-          <TabsList>
-            <TabsTrigger value="all">
-              {t("mistakes.tabs.all", { count: stats.total })}
-            </TabsTrigger>
-            <TabsTrigger value="grammar">
-              {t("mistakes.tabs.grammar", { count: stats.grammar })}
-            </TabsTrigger>
-            <TabsTrigger value="vocabulary">
-              {t("mistakes.tabs.vocabulary", { count: stats.vocabulary })}
-            </TabsTrigger>
-            <TabsTrigger value="structure">
-              {t("mistakes.tabs.structure", { count: stats.structure })}
-            </TabsTrigger>
-            <TabsTrigger value="content">
-              {t("mistakes.tabs.content", { count: stats.content })}
-            </TabsTrigger>
+        <Tabs value={typeFilter} onValueChange={setTypeFilter} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <TabsList className="tabular-nums">
+            <TabsTrigger value="all">{t("mistakes.tabs.all", { count: stats.total })}</TabsTrigger>
+            {TYPES.map((type) => (
+              <TabsTrigger key={type} value={type}>
+                {t(`mistakes.tabs.${type}`, { count: stats[type] })}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
 
+        {stats.total > 0 && (
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {t("mistakes.summary.title", { period: t(`mistakes.periodFilter.${period}`) })}
+            </span>
+            <span className="mx-2">·</span>
+            {summaryText}
+          </p>
+        )}
       </div>
 
-      {/* Mistakes List */}
       {filtered.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 py-12">
-            <AlertCircle className="h-12 w-12 text-muted-foreground/30" />
-            <div className="text-center">
-              <p className="font-medium">
-                {mistakes.length === 0
-                  ? t("mistakes.empty.title")
-                  : t("mistakes.emptyFiltered")}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {mistakes.length === 0
-                  ? t("mistakes.empty.description")
-                  : t("mistakes.emptyFilteredDescription")}
-              </p>
-            </div>
-            {mistakes.length === 0 && (
-              <Button asChild>
-                <Link to="/write" className="gap-2">
-                  <PenLine className="h-4 w-4" />
-                  {t("mistakes.startPractice")}
-                </Link>
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((mistake) => (
-            <Card key={mistake.id} className="transition-all">
-              <CardContent className="p-4">
-                {/* Header: Type + SubType + Action */}
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant="outline"
-                      className={TYPE_COLORS[mistake.type]}
-                    >
-                      {t(`mistakes.types.${mistake.type}`)}
-                    </Badge>
-                    {mistake.subType && (
-                      <span className="text-xs text-muted-foreground">
-                        {t(`types.subtypes.${mistake.subType}`, { defaultValue: mistake.subType })}
-                      </span>
-                    )}
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 gap-1 text-xs text-primary hover:text-primary hover:bg-primary/5"
-                    onClick={() => handleDelete(mistake.id)}
-                  >
-                    <Check className="h-3 w-3" />
-                    {t("mistakes.actions.overcome")}
-                  </Button>
-                </div>
-
-                {/* Correction: Original → Suggested */}
-                <div className="mb-3 space-y-1">
-                  <p className="text-sm text-rose-600 dark:text-rose-400">
-                    {mistake.original}
-                  </p>
-                  <p className="text-sm text-muted-foreground">↓</p>
-                  <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                    {mistake.suggested}
-                  </p>
-                </div>
-
-                {/* Explanation */}
-                <p className="text-[13px] leading-relaxed text-muted-foreground mb-3">
-                  {mistake.explanation}
-                </p>
-
-                {/* Footer: Prompt + Date */}
-                <div className="flex items-center gap-2 text-xs text-muted-foreground/60 border-t border-border/40 pt-3">
-                  <FileText className="h-3 w-3 shrink-0" />
-                  <span className="line-clamp-1 flex-1">
-                    {mistake.sourcePrompt}
-                  </span>
-                  <span className="shrink-0">
-                    {mistake.createdAt.toLocaleDateString(locale)}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="rounded-2xl border border-border bg-card px-6 py-10">
+          <p className="font-medium">
+            {mistakes.length === 0 ? t("mistakes.empty.title") : t("mistakes.emptyFiltered")}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {mistakes.length === 0
+              ? t("mistakes.empty.description")
+              : t("mistakes.emptyFilteredDescription")}
+          </p>
+          {mistakes.length === 0 && (
+            <Button asChild className="mt-5">
+              <Link to="/write">{t("mistakes.startPractice")}</Link>
+            </Button>
+          )}
         </div>
-      )}
-
-      {/* Summary */}
-      {stats.total > 0 && (
-        <Card className="bg-muted/30">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <BarChart3 className="h-5 w-5 text-primary" />
-              <div className="flex-1">
-                <p className="text-sm font-medium">
-                  {t("mistakes.summary.title", { period: t(`mistakes.periodFilter.${period}`) })}
+      ) : (
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+          {filtered.map((mistake) => (
+            <li key={mistake.id} className="px-5 py-5 sm:px-6">
+              <div className="flex items-start justify-between gap-4">
+                <p className="pt-1.5 text-xs text-muted-foreground">
+                  {t(`mistakes.types.${mistake.type}`)}
+                  {mistake.subType && (
+                    <>
+                      <span className="mx-1.5">·</span>
+                      {t(`types.subtypes.${mistake.subType}`, { defaultValue: mistake.subType })}
+                    </>
+                  )}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {stats.grammar > stats.vocabulary &&
-                  stats.grammar > stats.structure &&
-                  stats.grammar > stats.content
-                    ? t("mistakes.summary.grammarFocus")
-                    : stats.vocabulary > stats.structure &&
-                      stats.vocabulary > stats.content
-                    ? t("mistakes.summary.vocabularyFocus")
-                    : stats.structure > stats.content
-                    ? t("mistakes.summary.structureFocus")
-                    : stats.content > 0
-                    ? t("mistakes.summary.contentFocus")
-                    : t("mistakes.summary.goodProgress")}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-mr-2 shrink-0 text-muted-foreground"
+                  onClick={() => handleDelete(mistake.id)}
+                >
+                  <Check className="h-4 w-4" strokeWidth={1.75} />
+                  {t("mistakes.actions.overcome")}
+                </Button>
+              </div>
+
+              <div lang="en" className="mt-2 space-y-1 text-[15px] leading-relaxed">
+                <p>
+                  <del className="text-muted-foreground decoration-pen decoration-[1.5px]">
+                    {mistake.original}
+                  </del>
+                </p>
+                <p>
+                  <ins className="font-medium text-pen no-underline">{mistake.suggested}</ins>
                 </p>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{mistake.explanation}</p>
+
+              <p className="mt-4 flex items-baseline gap-3 text-xs text-muted-foreground">
+                <span lang="en" className="line-clamp-1 flex-1">
+                  {mistake.sourcePrompt}
+                </span>
+                <span className="shrink-0 tabular-nums">{mistake.createdAt.toLocaleDateString(locale)}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

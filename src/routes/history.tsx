@@ -5,20 +5,10 @@ import { useAuth } from "@/contexts/auth-context";
 import { useUpgradeModal } from "@/contexts/upgrade-modal-context";
 import { useTypeLabels } from "@/lib/translations";
 import { getWritings } from "@/lib/firestore";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RankBadge } from "@/components/writing/rank-badge";
-import {
-  PenLine,
-  RefreshCw,
-  Eye,
-  Calendar,
-  Crown,
-  Info,
-} from "lucide-react";
-import type { Writing, WritingMode } from "@/types";
+import { RefreshCw } from "lucide-react";
+import { getRankColor, type Writing, type WritingMode } from "@/types";
 
 // 無料プランの履歴保持日数
 const FREE_PLAN_HISTORY_DAYS = 7;
@@ -103,48 +93,32 @@ export default function HistoryPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="space-y-1">
+      <div>
         <h1 className="font-serif text-3xl">{t("history.title")}</h1>
-        <p className="text-muted-foreground">
-          {t("history.subtitle")}
-        </p>
+        <p className="mt-1 text-muted-foreground">{t("history.subtitle")}</p>
       </div>
 
-      {/* Free Plan Limitation Banner */}
+      {/* Free plan limit: one quiet line */}
       {isFreePlan && (
-        <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
-          <CardContent className="flex items-center gap-3 p-4">
-            <Info className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-500" />
-            <div className="flex-1">
-              <p className="text-sm text-amber-800 dark:text-amber-200">
-                {t("history.freePlanBanner.limit", { days: FREE_PLAN_HISTORY_DAYS })}
-                {hiddenCount > 0 && (
-                  <span className="ml-1 text-amber-600 dark:text-amber-400">
-                    {t("history.freePlanBanner.hiddenCount", { count: hiddenCount })}
-                  </span>
-                )}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900/30"
-              onClick={openUpgradeModal}
-            >
-              <Crown className="h-3.5 w-3.5" />
-              {t("history.freePlanBanner.upgradeLink")}
-            </Button>
-          </CardContent>
-        </Card>
+        <p className="text-sm text-muted-foreground">
+          {t("history.freePlanBanner.limit", { days: FREE_PLAN_HISTORY_DAYS })}
+          {hiddenCount > 0 && t("history.freePlanBanner.hiddenCount", { count: hiddenCount })}
+          <button
+            type="button"
+            onClick={openUpgradeModal}
+            className="ml-2 font-medium text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:decoration-primary"
+          >
+            {t("history.freePlanBanner.upgradeLink")}
+          </button>
+        </p>
       )}
 
-      {/* Filter Tabs */}
       <Tabs
         value={filterMode}
         onValueChange={(v) => setFilterMode(v as "all" | WritingMode)}
+        className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
       >
-        <TabsList className="flex-wrap">
+        <TabsList>
           <TabsTrigger value="all">{t("history.filters.all")}</TabsTrigger>
           <TabsTrigger value="goal">{t("history.filters.goal")}</TabsTrigger>
           <TabsTrigger value="hobby">{t("history.filters.hobby")}</TabsTrigger>
@@ -153,89 +127,72 @@ export default function HistoryPage() {
         </TabsList>
       </Tabs>
 
-      {/* Content */}
       {filtered.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 py-12">
-            <PenLine className="h-12 w-12 text-muted-foreground/30" />
-            <div className="text-center">
-              <p className="font-medium">
-                {filterMode === "all"
-                  ? t("history.empty.title")
-                  : t("history.emptyFiltered", { mode: getModeLabel(filterMode as WritingMode) })}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t("history.empty.description")}
-              </p>
-            </div>
-            <Button asChild>
-              <Link to="/write">{t("history.empty.startWriting")}</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="rounded-2xl border border-border bg-card px-6 py-10">
+          <p className="font-medium">
+            {filterMode === "all"
+              ? t("history.empty.title")
+              : t("history.emptyFiltered", { mode: getModeLabel(filterMode as WritingMode) })}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("history.empty.description")}</p>
+          <Button asChild className="mt-5">
+            <Link to="/write">{t("history.empty.startWriting")}</Link>
+          </Button>
+        </div>
       ) : (
         <div className="space-y-8">
           {Object.entries(grouped).map(([month, items]) => (
-            <div key={month} className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <Calendar className="h-4 w-4" />
+            <section key={month}>
+              <h2 className="flex items-baseline gap-2 font-sans text-sm font-semibold tracking-normal">
                 {month}
-                <Badge variant="secondary" className="ml-1">
+                <span className="font-normal text-muted-foreground tabular-nums">
                   {t("history.group.count", { count: items.length })}
-                </Badge>
-              </div>
-              <div className="space-y-2">
+                </span>
+              </h2>
+              <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
                 {items.map((w) => (
-                  <Card
+                  <li
                     key={w.id}
-                    className="transition-shadow hover:shadow-md"
+                    className="relative flex items-center gap-4 px-4 py-3.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60 sm:px-5"
                   >
-                    <CardContent className="flex items-center gap-4 p-4">
-                      <RankBadge rank={w.feedback.overallRank} size="sm" />
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate font-medium">{w.prompt}</p>
-                        <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-                          <Badge
-                            variant="outline"
-                            className="text-xs font-normal"
-                          >
-                            {getModeLabel(w.mode)}
-                          </Badge>
-                          <span>{t("history.wordCount", { count: w.wordCount })}</span>
-                          <span>・</span>
-                          <span>
-                            {w.createdAt.toLocaleDateString(locale, {
-                              month: "short",
-                              day: "numeric",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link
-                            to={`/write/result/${w.id}`}
-                            className="gap-1.5"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            {t("history.actions.viewResult")}
-                          </Link>
-                        </Button>
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link
-                            to={`/write/${w.mode}`}
-                            className="gap-1.5"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            {t("history.actions.retry")}
-                          </Link>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
+                    <span
+                      className={`w-9 shrink-0 text-center font-serif text-xl leading-none ${getRankColor(w.feedback.overallRank)}`}
+                    >
+                      {w.feedback.overallRank}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/write/result/${w.id}`}
+                        lang="en"
+                        className="line-clamp-2 font-medium after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-ring sm:line-clamp-1"
+                      >
+                        {w.prompt}
+                      </Link>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {getModeLabel(w.mode)}
+                        <span className="mx-1.5">·</span>
+                        <span className="tabular-nums">{t("history.wordCount", { count: w.wordCount })}</span>
+                        <span className="mx-1.5">·</span>
+                        <span className="tabular-nums">
+                          {w.createdAt.toLocaleDateString(locale, { month: "short", day: "numeric" })}
+                        </span>
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      asChild
+                      className="relative z-10 shrink-0 text-muted-foreground"
+                    >
+                      <Link to={`/write/${w.mode}`} aria-label={`${t("history.actions.retry")}: ${w.prompt}`}>
+                        <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
+                        <span className="hidden sm:inline">{t("history.actions.retry")}</span>
+                      </Link>
+                    </Button>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
           ))}
         </div>
       )}

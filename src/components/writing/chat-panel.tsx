@@ -5,16 +5,7 @@ import { useUpgradeModal } from "@/contexts/upgrade-modal-context";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import {
-  MessageCircle,
-  Send,
-  Loader2,
-  X,
-  User,
-  Bot,
-  Sparkles,
-  Crown,
-} from "lucide-react";
+import { Send, Loader2, X } from "lucide-react";
 import type { WritingFeedback, Improvement, ChatMessage } from "@/types";
 
 interface ChatPanelProps {
@@ -127,20 +118,9 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
       if (isRateLimitError(err)) {
         toast.custom(
           () => (
-            <div className="w-[360px] rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-4 shadow-lg">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                  <Crown className="h-5 w-5 text-amber-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-amber-900">
-                    {t("chat.rateLimitReached")}
-                  </p>
-                  <p className="mt-1 text-sm text-amber-700/80">
-                    {t("chat.rateLimitUpgrade")}
-                  </p>
-                </div>
-              </div>
+            <div className="w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-4 shadow-[0_8px_24px_rgb(0_0_0/0.08)]">
+              <p className="text-sm font-medium">{t("chat.rateLimitReached")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("chat.rateLimitUpgrade")}</p>
             </div>
           ),
           { duration: 4000 }
@@ -195,19 +175,17 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
   return (
     <div id="chat-panel" className="flex h-full flex-col">
       {/* Panel Header */}
-      <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <MessageCircle className="h-4 w-4 text-primary" />
-          <span className="font-serif text-sm font-medium">{t("chat.title")}</span>
-        </div>
+      <div className="flex h-12 items-center justify-between border-b border-border pl-4 pr-2">
+        <span className="text-sm font-semibold">{t("chat.title")}</span>
         {onClose && (
           <Button
             variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0"
+            size="icon-sm"
+            className="text-muted-foreground"
+            aria-label={t("common.close")}
             onClick={onClose}
           >
-            <X className="h-4 w-4" />
+            <X className="size-4" strokeWidth={1.75} />
           </Button>
         )}
       </div>
@@ -215,81 +193,37 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
       {/* Messages Area */}
       <div ref={messagesContainerRef} className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 px-4 py-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <Sparkles className="h-6 w-6 text-primary" />
-            </div>
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">
-                {t("chat.emptyTitle")}
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-line">
-                {t("chat.emptyDescription")}
-              </p>
-            </div>
+          <div className="space-y-2 px-4 py-6">
+            <p className="text-sm font-medium">{t("chat.emptyTitle")}</p>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              {t("chat.emptyDescription")}
+            </p>
           </div>
         ) : (
           <div className="space-y-4 p-4">
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex gap-3 ${
-                  message.role === "user" ? "flex-row-reverse" : ""
-                }`}
-              >
-                <div
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                    message.role === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted"
-                  }`}
-                >
-                  {message.role === "user" ? (
-                    <User className="h-4 w-4" />
-                  ) : (
-                    <Bot className="h-4 w-4" />
-                  )}
-                </div>
-                <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
-                    message.role === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted/60"
-                  }`}
-                >
+            {messages.map((message) =>
+              message.role === "user" ? (
+                <div key={message.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-muted px-4 py-2.5">
                   {message.context && (
-                    <div
-                      className={`mb-2 rounded-lg px-2 py-1 text-[10px] ${
-                        message.role === "user"
-                          ? "bg-primary-foreground/10 text-primary-foreground/80"
-                          : "bg-background/50 text-muted-foreground"
-                      }`}
-                    >
-                      {message.context.type === "selection" ? (
-                        <span>📝 {message.context.original}</span>
-                      ) : (
-                        <span>{message.context.original} → {message.context.suggested}</span>
-                      )}
-                    </div>
+                    <p className="mb-1 text-xs text-muted-foreground">
+                      {message.context.type === "selection"
+                        ? `「${message.context.original}」`
+                        : `${message.context.original} → ${message.context.suggested}`}
+                    </p>
                   )}
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                    {message.content}
-                  </p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
                 </div>
-              </div>
-            ))}
+              ) : (
+                <p key={message.id} className="whitespace-pre-wrap text-sm leading-relaxed">
+                  {message.content}
+                </p>
+              )
+            )}
             {sending && (
-              <div className="flex gap-3">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <Bot className="h-4 w-4" />
-                </div>
-                <div className="flex items-center gap-2 rounded-2xl bg-muted/60 px-4 py-3">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
-                    {t("chat.thinking")}
-                  </span>
-                </div>
-              </div>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 motion-safe:animate-spin" strokeWidth={1.75} />
+                {t("chat.thinking")}
+              </p>
             )}
             <div ref={messagesEndRef} />
           </div>
@@ -298,15 +232,16 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
 
       {/* Context indicator - Improvement */}
       {pendingContext && (
-        <div className="border-t border-border/40 bg-primary/5 px-4 py-2">
+        <div className="border-t border-border bg-muted/60 px-4 py-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-primary">
+            <p className="text-xs text-muted-foreground">
               {t("chat.askingAbout", { text: pendingContext.improvement.original })}
             </p>
             <Button
               variant="ghost"
               size="sm"
               className="h-6 w-6 p-0"
+              aria-label={t("common.close")}
               onClick={() => {
                 setPendingContext(null);
                 setInput("");
@@ -320,10 +255,10 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
 
       {/* Context indicator - Selected text */}
       {selectedTextContext && !pendingContext && (
-        <div className="border-t border-border/40 bg-sky-500/5 px-4 py-2">
+        <div className="border-t border-border bg-muted/60 px-4 py-2">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-medium text-sky-600 mb-1">{t("chat.selectedText")}</p>
+              <p className="mb-1 text-xs text-muted-foreground">{t("chat.selectedText")}</p>
               <p className="text-xs text-foreground/80 line-clamp-2 break-all">
                 {selectedTextContext}
               </p>
@@ -332,6 +267,7 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
               variant="ghost"
               size="sm"
               className="h-6 w-6 p-0 shrink-0"
+              aria-label={t("common.close")}
               onClick={() => {
                 setSelectedTextContext(null);
               }}
@@ -343,7 +279,7 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
       )}
 
       {/* Input Area */}
-      <div className="border-t border-border/60 p-3">
+      <div className="border-t border-border p-3">
         <div className="flex gap-2">
           <Textarea
             ref={textareaRef}
@@ -369,11 +305,11 @@ export function ChatPanel({ writingContext, onClose, lang = "ja" }: ChatPanelPro
             {sending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-4 w-4" />
+              <Send className="size-4" strokeWidth={1.75} />
             )}
           </Button>
         </div>
-        <p className="mt-1.5 text-right text-[10px] text-muted-foreground">
+        <p className="mt-1.5 text-right text-xs tabular-nums text-muted-foreground">
           {input.length}/500
         </p>
       </div>

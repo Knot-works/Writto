@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Volume2 } from "lucide-react";
 import { speakEnglish, isSpeechAvailable, stopSpeech } from "@/lib/speech";
@@ -11,6 +10,83 @@ interface QuizQuestionProps {
   progress: number;
   total: number;
   onAnswer: (selectedIndex: number) => void;
+}
+
+/** Progress as text plus a thin bar. Shared by the choice and recall screens. */
+export function QuizProgress({
+  progress,
+  total,
+  mode,
+}: {
+  progress: number;
+  total: number;
+  mode: QuizQuestionType["mode"];
+}) {
+  const { t } = useTranslation("app");
+  return (
+    <div>
+      <div className="flex items-baseline justify-between text-sm text-muted-foreground">
+        <span className="tabular-nums">
+          {t("quiz.question.progress", { current: progress, total })}
+        </span>
+        <span>{mode === "en-to-ja" ? t("quiz.question.enToJaBadge") : t("quiz.question.jaToEnBadge")}</span>
+      </div>
+      <div
+        className="mt-2 h-1 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={progress}
+      >
+        <div
+          className="h-full origin-left rounded-full bg-primary transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+          style={{ transform: `scaleX(${progress / total})` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The word being asked about, with a speaker button for English. */
+export function QuizPrompt({
+  question,
+  speechAvailable,
+}: {
+  question: QuizQuestionType;
+  speechAvailable: boolean;
+}) {
+  const { t } = useTranslation("app");
+  const isEnglish = question.mode === "en-to-ja";
+  const questionText = isEnglish ? question.vocabEntry.term : question.vocabEntry.meaning;
+
+  return (
+    <div className="rounded-2xl border border-border bg-card px-6 py-10 text-center">
+      <p className="text-sm text-muted-foreground">
+        {isEnglish ? t("quiz.question.enToJaPrompt") : t("quiz.question.jaToEnPrompt")}
+      </p>
+      <div className="mt-4 flex items-center justify-center gap-2">
+        <p lang={isEnglish ? "en" : undefined} className="break-words font-serif text-4xl leading-tight">
+          {questionText}
+        </p>
+        {isEnglish && speechAvailable && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 text-muted-foreground"
+            onClick={() => speakEnglish(question.vocabEntry.term)}
+            aria-label={t("quiz.question.listenPronunciation")}
+          >
+            <Volume2 className="h-4 w-4" strokeWidth={1.75} />
+          </Button>
+        )}
+      </div>
+      {isEnglish && question.vocabEntry.example && (
+        <p lang="en" className="mt-5 text-[15px] text-muted-foreground">
+          {question.vocabEntry.example}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function QuizQuestion({
@@ -27,18 +103,12 @@ export function QuizQuestion({
     return () => stopSpeech();
   }, []);
 
-  const handleSpeak = () => {
-    if (question.mode === "en-to-ja") {
-      speakEnglish(question.vocabEntry.term);
-    }
-  };
-
   const handleSelect = (index: number) => {
     if (selectedIndex !== null) return; // Already answered
     if (index >= question.choices.length) return; // Invalid index
     setSelectedIndex(index);
 
-    // Small delay before moving to feedback
+    // Small delay so the pressed choice registers before moving to feedback
     setTimeout(() => {
       onAnswer(index);
       setSelectedIndex(null);
@@ -64,112 +134,42 @@ export function QuizQuestion({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedIndex, question.choices.length]);
 
-  // The question text (what we're asking about)
-  const questionText = question.mode === "en-to-ja"
-    ? question.vocabEntry.term
-    : question.vocabEntry.meaning;
-
-  // Label for the question
-  const questionLabel = question.mode === "en-to-ja"
-    ? "この英語の意味は？"
-    : "この日本語を英語で？";
-
   return (
-    <div className="w-full max-w-lg mx-auto animate-fade-in-up">
-      {/* Progress bar */}
-      <div className="mb-6">
-        <div className="flex justify-between items-center mb-2">
-          <span className="text-sm text-muted-foreground">
-            {progress} / {total}
-          </span>
-          <Badge variant="outline" className="text-xs">
-            {question.mode === "en-to-ja" ? "英→日" : "日→英"}
-          </Badge>
-        </div>
-        <div className="h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
-            style={{ width: `${(progress / total) * 100}%` }}
-          />
-        </div>
+    <div className="w-full">
+      <QuizProgress progress={progress} total={total} mode={question.mode} />
+
+      <div className="mt-6">
+        <QuizPrompt question={question} speechAvailable={speechAvailable} />
       </div>
 
-      {/* Question card */}
-      <Card className="mb-6">
-        <CardContent className="pt-10 pb-8 px-8 text-center">
-          <p className="text-lg text-muted-foreground mb-4">
-            {questionLabel}
-          </p>
-          <div className="flex items-center justify-center gap-3">
-            <p className={`font-serif text-4xl ${
-              question.mode === "en-to-ja" ? "font-mono" : ""
-            }`}>
-              {questionText}
-            </p>
-            {/* Speaker button for English text */}
-            {question.mode === "en-to-ja" && speechAvailable && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-10 w-10 p-0 shrink-0 text-muted-foreground hover:text-primary"
-                onClick={handleSpeak}
-                aria-label="発音を聞く"
+      <div className="mt-4 grid gap-2">
+        {question.choices.map((choice, index) => {
+          const isSelected = selectedIndex === index;
+          return (
+            <button
+              key={index}
+              type="button"
+              onClick={() => handleSelect(index)}
+              disabled={selectedIndex !== null}
+              className={`flex min-h-14 w-full items-center gap-4 rounded-xl border px-4 py-3 text-left transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.99] disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                isSelected
+                  ? "border-primary bg-primary/5"
+                  : "border-border bg-card hover:bg-muted"
+              }`}
+            >
+              <kbd
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-sans text-xs tabular-nums ${
+                  isSelected ? "border-primary text-primary" : "border-border text-muted-foreground"
+                }`}
               >
-                <Volume2 className="h-6 w-6" />
-              </Button>
-            )}
-          </div>
-          {/* Show example if available and mode is en-to-ja */}
-          {question.mode === "en-to-ja" && question.vocabEntry.example && (
-            <p className="text-lg text-muted-foreground mt-5 italic">
-              {question.vocabEntry.example}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Choices */}
-      <div className="grid gap-3">
-        {question.choices.map((choice, index) => (
-          <button
-            key={index}
-            onClick={() => handleSelect(index)}
-            disabled={selectedIndex !== null}
-            className={`
-              w-full p-5 rounded-xl border-2 text-left transition-all duration-200
-              ${selectedIndex === index
-                ? "border-primary bg-primary/10 scale-[0.98]"
-                : "border-border hover:border-primary/50 hover:bg-muted/50"
-              }
-              ${selectedIndex !== null && selectedIndex !== index
-                ? "opacity-50"
-                : ""
-              }
-              disabled:cursor-default
-              animate-fade-in
-            `}
-            style={{
-              animationDelay: `${index * 50}ms`,
-            }}
-          >
-            <div className="flex items-center gap-4">
-              <div className={`
-                flex items-center justify-center w-11 h-11 rounded-lg text-lg font-medium
-                ${selectedIndex === index
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground"
-                }
-              `}>
                 {index + 1}
-              </div>
-              <span className={`flex-1 text-xl ${
-                question.mode === "ja-to-en" ? "font-mono" : ""
-              }`}>
+              </kbd>
+              <span lang={question.mode === "ja-to-en" ? "en" : undefined} className="flex-1 text-base">
                 {choice}
               </span>
-            </div>
-          </button>
-        ))}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

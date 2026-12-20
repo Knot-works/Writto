@@ -1,7 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/auth-context";
-import { Button } from "@/components/ui/button";
+import { secondaryButton } from "@/components/site/site-chrome";
 import { useSEO } from "@/hooks/use-seo";
 import { WebViewGuideModal } from "@/components/webview-guide-modal";
 
@@ -34,56 +34,54 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen paper-texture">
-      {/* WebView Guide Modal */}
+    <div lang="ja" className="site flex min-h-screen bg-background">
       <WebViewGuideModal />
-      {/* Left: Branding */}
-      <div className="hidden flex-1 flex-col justify-between bg-primary p-12 lg:flex">
-        <Link to="/" className="flex items-center hover:opacity-80 transition-opacity">
-          <img src="/logo.png" alt="Writto" className="h-9 w-auto brightness-0 invert" />
+
+      {/* Left: brand line (desktop) */}
+      <div className="hidden flex-1 flex-col justify-between border-r border-border bg-card p-12 lg:flex">
+        <Link to="/" className="self-start rounded-md">
+          <img src="/logo.png" alt="Writto" width={92} height={24} className="h-6 w-auto" />
         </Link>
 
         <div className="max-w-md">
-          <h1 className="font-serif text-4xl leading-tight text-primary-foreground">
-            英語で「書ける」
-            <br />
-            自分になる。
-          </h1>
-          <p className="mt-4 text-lg leading-relaxed text-primary-foreground/70">
-            あなたの目標・興味に合わせたお題で、
-            <br />
-            実践的なライティング力を身につけましょう。
+          <p className="font-serif text-[2.75rem] font-semibold leading-[1.25] tracking-[-0.02em]">
+            <span className="block">英語で「書ける」</span>
+            <span className="block">自分になる。</span>
+          </p>
+          <p className="mt-6 text-[1.0625rem] leading-[1.85] text-muted-foreground">
+            あなたの目標・興味に合わせたお題で、実践的なライティング力を身につけましょう。
+          </p>
+          <p lang="en" className="mt-10 text-lg leading-[2.4]">
+            Writing every day{" "}
+            <span className="pen-fix" style={{ "--pen-delay": "500ms" } as CSSProperties}>
+              <del>make</del>
+              <ins>makes</ins>
+            </span>{" "}
+            a difference.
           </p>
         </div>
 
-        <p className="text-sm text-primary-foreground/40">
-          &copy; 2026 Writto. All rights reserved.
-        </p>
+        <p className="text-sm text-muted-foreground">&copy; 2026 Writto</p>
       </div>
 
-      {/* Right: Login Form */}
-      <div className="flex flex-1 items-center justify-center p-8">
-        <div className="w-full max-w-sm space-y-8">
-          <Link to="/" className="block text-center lg:hidden hover:opacity-80 transition-opacity">
-            <img src="/logo.png" alt="Writto" className="mx-auto h-12 w-auto mb-4" />
-            <p className="mt-2 text-muted-foreground">
-              英語ライティング学習
-            </p>
+      {/* Right: sign in */}
+      <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-8">
+        <div className="w-full max-w-sm">
+          <Link to="/" className="mb-12 inline-block rounded-md lg:hidden">
+            <img src="/logo.png" alt="Writto" width={92} height={24} className="h-6 w-auto" />
           </Link>
 
-          <div className="space-y-4">
-            <h2 className="text-center font-serif text-2xl">はじめましょう</h2>
-            <p className="text-center text-sm text-muted-foreground">
-              Googleアカウントでログインして学習を始めましょう
-            </p>
-          </div>
+          <h1 className="font-serif text-[2rem] leading-tight">はじめましょう</h1>
+          <p className="mt-3 text-[15px] leading-[1.85] text-muted-foreground">
+            Googleアカウントでログインして、学習を始めましょう。
+          </p>
 
-          <Button
+          <button
+            type="button"
             onClick={signInWithGoogle}
-            variant="outline"
-            className="h-12 w-full gap-3 text-base font-medium"
+            className={`${secondaryButton} mt-8 h-12 w-full gap-3 text-base`}
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
                 fill="#4285F4"
@@ -102,17 +100,17 @@ export default function LoginPage() {
               />
             </svg>
             Googleでログイン
-          </Button>
+          </button>
 
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
             ログインすることで、
-            <a href="/terms" className="underline hover:text-foreground">
+            <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">
               利用規約
-            </a>
+            </Link>
             と
-            <a href="/privacy" className="underline hover:text-foreground">
+            <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">
               プライバシーポリシー
-            </a>
+            </Link>
             に同意したことになります。
           </p>
         </div>

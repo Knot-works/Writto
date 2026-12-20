@@ -1,12 +1,9 @@
-import { useMemo } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useMemo, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SelectionPopover } from "@/components/ui/selection-popover";
-import {
-  MessageCircle,
-  Sparkles,
-  ChevronDown,
-} from "lucide-react";
+import { useTypeLabels } from "@/lib/translations";
 import type { Improvement } from "@/types";
 
 interface SentenceFeedbackProps {
@@ -16,184 +13,157 @@ interface SentenceFeedbackProps {
   onAskAboutSelection?: (selectedText: string) => void;
 }
 
-interface AnnotatedSegment {
-  text: string;
-  improvement?: Improvement;
-  improvementIndex?: number;
-  isHighlighted: boolean;
-}
+type DiffPart =
+  | { kind: "same"; text: string }
+  | { kind: "change"; removed: string; added: string };
 
-interface SentenceWithSegments {
-  segments: AnnotatedSegment[];
-  originalText: string;
-}
-
-// Split text into sentences
-function splitIntoSentences(text: string): string[] {
-  // Split by sentence-ending punctuation, keeping the punctuation
-  const sentences = text.split(/(?<=[.!?])\s+/);
-  return sentences.filter((s) => s.trim().length > 0);
-}
-
-// Create annotated segments for a single sentence
-function createAnnotatedSegments(
-  sentence: string,
-  improvements: Improvement[],
-  globalOffset: number
-): AnnotatedSegment[] {
-  if (improvements.length === 0) {
-    return [{ text: sentence, isHighlighted: false }];
+// Word-level diff so only the words that actually changed get marked.
+function diffWords(from: string, to: string): DiffPart[] {
+  const a = from.split(/\s+/).filter(Boolean);
+  const b = to.split(/\s+/).filter(Boolean);
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
   }
 
-  // Find improvement positions within this sentence
-  const markers: Array<{
-    start: number;
-    end: number;
-    improvement: Improvement;
-    index: number;
-  }> = [];
+  const parts: DiffPart[] = [];
+  const push = (kind: "same" | "removed" | "added", word: string) => {
+    const last = parts[parts.length - 1];
+    if (kind === "same") {
+      if (last?.kind === "same") last.text += ` ${word}`;
+      else parts.push({ kind: "same", text: word });
+      return;
+    }
+    if (last?.kind !== "change") parts.push({ kind: "change", removed: "", added: "" });
+    const change = parts[parts.length - 1] as Extract<DiffPart, { kind: "change" }>;
+    if (kind === "removed") change.removed = change.removed ? `${change.removed} ${word}` : word;
+    else change.added = change.added ? `${change.added} ${word}` : word;
+  };
 
-  improvements.forEach((imp, index) => {
-    const lowerSentence = sentence.toLowerCase();
-    const lowerOriginal = imp.original.toLowerCase();
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      push("same", a[i]);
+      i++;
+      j++;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+      push("removed", a[i++]);
+    } else {
+      push("added", b[j++]);
+    }
+  }
+  while (i < a.length) push("removed", a[i++]);
+  while (j < b.length) push("added", b[j++]);
+  return parts;
+}
 
-    const pos = lowerSentence.indexOf(lowerOriginal);
-    if (pos !== -1) {
-      markers.push({
-        start: pos,
-        end: pos + imp.original.length,
-        improvement: imp,
-        index,
-      });
+const isShort = (text: string, words: number, chars: number) =>
+  text.split(" ").length <= words && text.length <= chars;
+
+/**
+ * Render a correction the way a teacher marks paper: removed words struck in pen,
+ * added words in pen. In "above" mode a short swap is written above the struck word.
+ */
+function CorrectionMarks({ from, to, mode }: { from: string; to: string; mode: "above" | "inline" }) {
+  const parts = diffWords(from, to);
+  const nodes: ReactNode[] = [];
+
+  parts.forEach((part, index) => {
+    if (index > 0) nodes.push(" ");
+    if (part.kind === "same") {
+      nodes.push(part.text);
+      return;
+    }
+
+    const { removed, added } = part;
+    if (mode === "above" && removed && added && isShort(removed, 2, 18) && isShort(added, 3, 24)) {
+      nodes.push(
+        <span key={index} className="relative inline-block">
+          <del className="relative no-underline after:pointer-events-none after:absolute after:inset-x-[-0.1em] after:top-[55%] after:h-[1.5px] after:rounded-full after:bg-pen after:content-['']">
+            {removed}
+          </del>
+          <ins className="absolute bottom-[70%] left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.8em] font-semibold leading-none text-pen no-underline">
+            {added}
+          </ins>
+        </span>
+      );
+      return;
+    }
+
+    if (removed) {
+      nodes.push(
+        <del key={`${index}-del`} className="text-muted-foreground line-through decoration-pen decoration-[1.5px]">
+          {removed}
+        </del>
+      );
+    }
+    if (removed && added) nodes.push(" ");
+    if (added) {
+      nodes.push(
+        <ins key={`${index}-ins`} className="font-semibold text-pen no-underline">
+          {added}
+        </ins>
+      );
     }
   });
 
-  // Sort by position
-  markers.sort((a, b) => a.start - b.start);
-
-  // Remove overlapping markers
-  const nonOverlapping: typeof markers = [];
-  for (const marker of markers) {
-    const lastMarker = nonOverlapping[nonOverlapping.length - 1];
-    if (!lastMarker || marker.start >= lastMarker.end) {
-      nonOverlapping.push(marker);
-    }
-  }
-
-  // Create segments
-  const segments: AnnotatedSegment[] = [];
-  let currentPos = 0;
-
-  for (const marker of nonOverlapping) {
-    if (marker.start > currentPos) {
-      segments.push({
-        text: sentence.slice(currentPos, marker.start),
-        isHighlighted: false,
-      });
-    }
-
-    segments.push({
-      text: sentence.slice(marker.start, marker.end),
-      improvement: marker.improvement,
-      improvementIndex: marker.index,
-      isHighlighted: true,
-    });
-
-    currentPos = marker.end;
-  }
-
-  if (currentPos < sentence.length) {
-    segments.push({
-      text: sentence.slice(currentPos),
-      isHighlighted: false,
-    });
-  }
-
-  return segments;
+  return <>{nodes}</>;
 }
 
-// Parse user answer into sentences with annotated segments
-function parseIntoSentences(
-  userAnswer: string,
-  improvements: Improvement[]
-): SentenceWithSegments[] {
-  const sentences = splitIntoSentences(userAnswer);
-  let offset = 0;
+interface Mark {
+  start: number;
+  end: number;
+  improvement: Improvement;
+}
 
-  return sentences.map((sentence) => {
-    const segments = createAnnotatedSegments(sentence, improvements, offset);
-    offset += sentence.length + 1; // +1 for space between sentences
-    return {
-      segments,
-      originalText: sentence,
-    };
+// Locate each correction in the answer (first non-overlapping match, case-insensitive).
+function findMarks(answer: string, improvements: Improvement[]): Mark[] {
+  const lower = answer.toLowerCase();
+  const marks: Mark[] = [];
+
+  for (const improvement of improvements) {
+    const needle = improvement.original.trim().toLowerCase();
+    if (!needle) continue;
+    let from = 0;
+    while (from <= lower.length) {
+      const start = lower.indexOf(needle, from);
+      if (start === -1) break;
+      const end = start + needle.length;
+      const overlaps = marks.some((m) => start < m.end && end > m.start);
+      if (!overlaps) {
+        marks.push({ start, end, improvement });
+        break;
+      }
+      from = start + 1;
+    }
+  }
+
+  return marks.sort((x, y) => x.start - y.start);
+}
+
+function MarkedAnswer({ answer, improvements }: { answer: string; improvements: Improvement[] }) {
+  const marks = useMemo(() => findMarks(answer, improvements), [answer, improvements]);
+  const nodes: ReactNode[] = [];
+  let cursor = 0;
+
+  marks.forEach((mark, index) => {
+    if (mark.start > cursor) nodes.push(answer.slice(cursor, mark.start));
+    nodes.push(
+      <span key={index}>
+        <CorrectionMarks from={answer.slice(mark.start, mark.end)} to={mark.improvement.suggested} mode="above" />
+      </span>
+    );
+    cursor = mark.end;
   });
-}
-
-const TYPE_STYLES: Record<string, { bg: string; border: string; text: string; underline: string; label: string }> = {
-  grammar: {
-    bg: "bg-rose-500/10",
-    border: "border-rose-500/30",
-    text: "text-rose-600 dark:text-rose-400",
-    underline: "decoration-rose-500/50",
-    label: "文法",
-  },
-  vocabulary: {
-    bg: "bg-amber-500/10",
-    border: "border-amber-500/30",
-    text: "text-amber-600 dark:text-amber-400",
-    underline: "decoration-amber-500/50",
-    label: "語彙",
-  },
-  structure: {
-    bg: "bg-sky-500/10",
-    border: "border-sky-500/30",
-    text: "text-sky-600 dark:text-sky-400",
-    underline: "decoration-sky-500/50",
-    label: "構成",
-  },
-  content: {
-    bg: "bg-violet-500/10",
-    border: "border-violet-500/30",
-    text: "text-violet-600 dark:text-violet-400",
-    underline: "decoration-violet-500/50",
-    label: "内容",
-  },
-};
-
-// Correction shown below the wavy underline
-function InlineCorrection({
-  segment,
-}: {
-  segment: AnnotatedSegment;
-}) {
-  if (!segment.isHighlighted || !segment.improvement) {
-    return <span>{segment.text}</span>;
-  }
-
-  const style = TYPE_STYLES[segment.improvement.type] || TYPE_STYLES.grammar;
+  if (cursor < answer.length) nodes.push(answer.slice(cursor));
 
   return (
-    <span className="inline-flex flex-col items-start">
-      {/* Original text with wavy underline */}
-      <span
-        className={`
-          rounded-sm px-0.5
-          underline decoration-2 decoration-wavy ${style.underline}
-        `}
-      >
-        {segment.text}
-      </span>
-      {/* Correction below */}
-      <span
-        className={`
-          -mt-0.5 flex items-center gap-0.5 text-xs font-medium ${style.text}
-        `}
-      >
-        <ChevronDown className="h-3 w-3" />
-        {segment.improvement.suggested}
-      </span>
-    </span>
+    <p lang="en" className="whitespace-pre-wrap text-base leading-[2.4] sm:text-[17px]">
+      {nodes}
+    </p>
   );
 }
 
@@ -203,129 +173,68 @@ export function SentenceFeedback({
   onAskAbout,
   onAskAboutSelection,
 }: SentenceFeedbackProps) {
-  const sentences = useMemo(
-    () => parseIntoSentences(userAnswer, improvements),
-    [userAnswer, improvements]
-  );
-
+  const { t } = useTranslation("app");
+  const { getSkillLabel, getSubtypeLabel } = useTypeLabels();
   const hasImprovements = improvements.length > 0;
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-          <Sparkles className="h-4 w-4 text-primary" />
-        </div>
-        <div>
-          <h2 className="font-serif text-lg font-medium">あなたの回答</h2>
-          {hasImprovements && (
-            <p className="text-xs text-muted-foreground">
-              {improvements.length}件の修正ポイントがあります
-            </p>
-          )}
-        </div>
-      </div>
+  const answer = <MarkedAnswer answer={userAnswer} improvements={improvements} />;
 
-      {/* User's text with inline corrections - sentence by sentence */}
-      <div className="rounded-2xl border border-border/60 bg-card p-6">
-        {onAskAboutSelection ? (
-          <SelectionPopover onAsk={onAskAboutSelection}>
-            <div className="space-y-4 select-text">
-              {sentences.map((sentence, sentenceIndex) => (
-                <p
-                  key={sentenceIndex}
-                  className="text-base leading-[2.4] tracking-wide text-foreground/90"
-                >
-                  {sentence.segments.map((segment, segmentIndex) => (
-                    <InlineCorrection key={segmentIndex} segment={segment} />
-                  ))}
-                </p>
-              ))}
-            </div>
-          </SelectionPopover>
-        ) : (
-          <div className="space-y-4">
-            {sentences.map((sentence, sentenceIndex) => (
-              <p
-                key={sentenceIndex}
-                className="text-base leading-[2.4] tracking-wide text-foreground/90"
-              >
-                {sentence.segments.map((segment, segmentIndex) => (
-                  <InlineCorrection key={segmentIndex} segment={segment} />
-                ))}
-              </p>
-            ))}
-          </div>
+  return (
+    <section>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-sans text-base font-semibold tracking-normal">{t("writing.result.yourAnswer")}</h2>
+        {hasImprovements && (
+          <p className="text-sm tabular-nums text-muted-foreground">
+            {t("writing.result.correctionCount", { count: improvements.length })}
+          </p>
         )}
       </div>
 
-      {/* Detailed corrections list - always visible */}
-      {hasImprovements && (
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-muted-foreground">修正の詳細</p>
-          <div className="space-y-3">
-            {improvements.map((imp, index) => {
-              const style = TYPE_STYLES[imp.type] || TYPE_STYLES.grammar;
-              return (
-                <div
-                  key={index}
-                  className={`
-                    rounded-xl border ${style.border} ${style.bg}
-                    p-4 transition-all
-                  `}
-                >
-                  {/* Header with type badge */}
-                  <div className="flex items-center justify-between mb-3">
-                    <Badge
-                      variant="secondary"
-                      className={`${style.bg} ${style.text} border-0 text-[10px] font-medium`}
-                    >
-                      {style.label}
-                    </Badge>
-                    {onAskAbout && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 text-xs"
-                        onClick={() => onAskAbout(index, imp)}
-                      >
-                        <MessageCircle className="h-3 w-3" />
-                        詳しく聞く
-                      </Button>
-                    )}
-                  </div>
+      <div className="mt-3 rounded-2xl border border-border bg-card px-5 py-4 sm:px-6 sm:py-5">
+        {onAskAboutSelection ? (
+          <SelectionPopover onAsk={onAskAboutSelection}>
+            <div className="select-text">{answer}</div>
+          </SelectionPopover>
+        ) : (
+          answer
+        )}
+      </div>
 
-                  {/* Correction - vertical layout */}
-                  <div className="mb-3 rounded-lg bg-background/80 px-3 py-2.5">
-                    <p className="text-[15px] text-muted-foreground">
-                      {imp.original}
-                    </p>
-                    <p className={`mt-1 text-[15px] font-semibold ${style.text}`}>
-                      → {imp.suggested}
-                    </p>
-                  </div>
-
-                  {/* Explanation */}
-                  <p className="text-[15px] text-foreground/80 leading-relaxed">
-                    {imp.explanation}
+      {hasImprovements ? (
+        <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
+          {improvements.map((imp, index) => {
+            const subtype = imp.subType ? getSubtypeLabel(imp.subType) : null;
+            return (
+              <li key={index} className="flex items-start gap-3 px-5 py-4 sm:px-6">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground">
+                    {getSkillLabel(imp.type)}
+                    {subtype && subtype !== `types.subtypes.${imp.subType}` && `・${subtype}`}
                   </p>
+                  <p lang="en" className="mt-1.5 text-[15px] leading-relaxed">
+                    <CorrectionMarks from={imp.original} to={imp.suggested} mode="inline" />
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{imp.explanation}</p>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+                {onAskAbout && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-mr-2 -mt-1 shrink-0 text-muted-foreground"
+                    aria-label={t("writing.result.askAbout")}
+                    onClick={() => onAskAbout(index, imp)}
+                  >
+                    <MessageCircle className="size-4" strokeWidth={1.75} />
+                    <span className="hidden sm:inline">{t("writing.result.askAbout")}</span>
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">{t("writing.result.noCorrections")}</p>
       )}
-
-      {/* No improvements message */}
-      {!hasImprovements && (
-        <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <p className="text-sm text-primary">
-            素晴らしい！修正箇所はありませんでした。
-          </p>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

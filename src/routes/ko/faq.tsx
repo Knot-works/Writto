@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, HelpCircle, PenLine, ChevronDown, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { LanguageSwitcher } from "@/components/language-switcher";
-import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
+import { SitePage, textLink } from "@/components/site/site-chrome";
 import { useSEO } from "@/hooks/use-seo";
 
 interface FAQItem {
@@ -132,7 +130,7 @@ function renderAnswerWithLinks(text: string) {
           href={match[2]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:underline"
+          className={textLink}
         >
           {match[1]}
         </a>
@@ -145,7 +143,7 @@ function renderAnswerWithLinks(text: string) {
           href={match[3]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:underline"
+          className={textLink}
         >
           {match[3]}
         </a>
@@ -163,35 +161,43 @@ function renderAnswerWithLinks(text: string) {
   return parts.length > 0 ? parts : text;
 }
 
-function FAQAccordion({ item, isOpen, onToggle }: { item: FAQItem; isOpen: boolean; onToggle: () => void }) {
+function FAQAccordion({ item, id, isOpen, onToggle }: { item: FAQItem; id: string; isOpen: boolean; onToggle: () => void }) {
   return (
-    <div className="border-b border-border/60 last:border-b-0">
-      <button
-        onClick={onToggle}
-        className="flex w-full items-center justify-between py-5 text-left transition-colors hover:text-primary"
+    <div className="border-b border-border">
+      <h3 className="font-sans text-base tracking-normal">
+        <button
+          type="button"
+          id={`${id}-q`}
+          aria-expanded={isOpen}
+          aria-controls={`${id}-a`}
+          onClick={onToggle}
+          className="group flex w-full items-start justify-between gap-6 py-5 text-left font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span>{item.question}</span>
+          <ChevronDown
+            aria-hidden="true"
+            strokeWidth={1.75}
+            className={`mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-[transform,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-foreground motion-reduce:transition-none ${
+              isOpen ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      </h3>
+      <div
+        id={`${id}-a`}
+        role="region"
+        aria-labelledby={`${id}-q`}
+        inert={!isOpen}
+        className={`grid transition-[grid-template-rows] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+          isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
       >
-        <span className="font-medium pr-4">{item.question}</span>
-        <ChevronDown
-          className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <p className="pb-5 text-muted-foreground leading-relaxed">
-              {renderAnswerWithLinks(item.answer)}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <div className="overflow-hidden">
+          <p className="max-w-[40rem] pb-6 text-[15px] leading-[1.85] text-muted-foreground">
+            {renderAnswerWithLinks(item.answer)}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -216,96 +222,38 @@ export default function FAQPageKo() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 sm:px-6">
-          <Link to="/ko" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <PenLine className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <span className="font-serif text-lg font-medium">Writto</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/ko" className="gap-1.5">
-                <ArrowLeft className="h-4 w-4" />
-                홈으로
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </header>
+    <SitePage lang="ko" title="자주 묻는 질문" lead="Writto에 관해 자주 묻는 질문에 답변합니다.">
+      <div className="space-y-14">
+        {CATEGORIES.map((category) => {
+          const categoryItems = FAQ_ITEMS.filter((item) => item.category === category);
+          const startIndex = FAQ_ITEMS.findIndex((item) => item.category === category);
 
-      {/* Content */}
-      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <div className="mb-10 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
-            <HelpCircle className="h-8 w-8 text-primary" />
-          </div>
-          <h1 className="font-serif text-3xl">자주 묻는 질문</h1>
-          <p className="mt-2 text-muted-foreground">
-            Writto에 관해 자주 묻는 질문에 답변합니다
-          </p>
-        </div>
-
-        {/* FAQ by Category */}
-        <div className="space-y-8">
-          {CATEGORIES.map((category) => {
-            const categoryItems = FAQ_ITEMS.filter((item) => item.category === category);
-            const startIndex = FAQ_ITEMS.findIndex((item) => item.category === category);
-
-            return (
-              <div key={category}>
-                <h2 className="font-serif text-xl mb-4 flex items-center gap-2">
-                  <span className="h-1 w-6 rounded-full bg-primary" />
-                  {category}
-                </h2>
-                <div className="rounded-2xl border border-border/60 bg-card px-6">
-                  {categoryItems.map((item, idx) => (
-                    <FAQAccordion
-                      key={startIndex + idx}
-                      item={item}
-                      isOpen={openIndex === startIndex + idx}
-                      onToggle={() => handleToggle(startIndex + idx)}
-                    />
-                  ))}
-                </div>
+          return (
+            <section key={category} aria-label={category}>
+              <h2 className="font-serif text-2xl leading-tight">{category}</h2>
+              <div className="mt-4 border-t border-border">
+                {categoryItems.map((item, idx) => (
+                  <FAQAccordion
+                    key={startIndex + idx}
+                    id={`faq-${startIndex + idx}`}
+                    item={item}
+                    isOpen={openIndex === startIndex + idx}
+                    onToggle={() => handleToggle(startIndex + idx)}
+                  />
+                ))}
               </div>
-            );
-          })}
-        </div>
+            </section>
+          );
+        })}
+      </div>
 
-        {/* Still have questions? */}
-        <div className="mt-12 rounded-2xl border border-primary/20 bg-gradient-to-br from-card to-primary/[0.02] p-8 text-center">
-          <h2 className="font-serif text-xl mb-2">해결되지 않으셨나요?</h2>
-          <p className="text-muted-foreground mb-6">
-            편하게 문의해 주세요
-          </p>
-          <Button asChild>
-            <Link to="/ko/contact" className="gap-2">
-              <Mail className="h-4 w-4" />
-              문의하기
-            </Link>
-          </Button>
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border/50 bg-card/30 mt-12">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-6">
-          <Link to="/ko" className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
-              <PenLine className="h-3.5 w-3.5 text-primary-foreground" />
-            </div>
-            <span className="font-serif text-base font-medium">Writto</span>
-          </Link>
-          <p className="text-xs text-muted-foreground">
-            &copy; 2026 Writto
-          </p>
-        </div>
-      </footer>
-    </div>
+      <p className="mt-16 text-muted-foreground">
+        여기서 해결되지 않으면 
+        <Link to="/ko/contact" className={textLink}>
+          문의하기
+        </Link>
+        를 통해 연락해 주세요.
+      </p>
+    </SitePage>
   );
 }

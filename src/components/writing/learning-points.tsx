@@ -1,18 +1,11 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/auth-context";
 import { saveVocab } from "@/lib/firestore";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import {
-  BookOpen,
-  Check,
-  Loader2,
-  Type,
-  Quote,
-  Plus,
-  Sparkles,
-} from "lucide-react";
+import { Check, Loader2, Plus } from "lucide-react";
 import { type VocabularyItem } from "@/types";
 
 interface LearningPointsProps {
@@ -24,6 +17,7 @@ export function LearningPoints({
   vocabularyItems,
   sourcePrompt,
 }: LearningPointsProps) {
+  const { t } = useTranslation("app");
   const { user } = useAuth();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -83,18 +77,12 @@ export function LearningPoints({
         successIds.push(item.id);
       }
 
+      // The rows switch to a check mark, so no success toast is needed.
       setAddedIds((prev) => new Set([...prev, ...successIds]));
       setSelectedIds(new Set());
-
-      const wordCount = toAdd.filter((item) => item.type === "word").length;
-      const exprCount = toAdd.filter((item) => item.type === "expression").length;
-      const parts = [];
-      if (wordCount > 0) parts.push(`単語${wordCount}件`);
-      if (exprCount > 0) parts.push(`表現${exprCount}件`);
-      toast.success(`${parts.join("、")}を単語帳に追加しました`);
     } catch (err) {
       console.error("Failed to save vocab:", err);
-      toast.error("一部の項目の追加に失敗しました");
+      toast.error(t("writing.result.addFailed"));
       if (successIds.length > 0) {
         setAddedIds((prev) => new Set([...prev, ...successIds]));
         setSelectedIds((prev) => {
@@ -114,189 +102,90 @@ export function LearningPoints({
   const selectedCount = selectedIds.size;
   const remainingCount = totalCount - addedCount;
 
-  const wordCount = items.filter((item) => item.type === "word").length;
-  const exprCount = items.filter((item) => item.type === "expression").length;
-
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/20">
-            <BookOpen className="h-4 w-4 text-accent" />
-          </div>
-          <div>
-            <h2 className="font-serif text-lg font-medium">
-              単語・表現を追加
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {wordCount > 0 && `単語${wordCount}件`}
-              {wordCount > 0 && exprCount > 0 && "・"}
-              {exprCount > 0 && `表現${exprCount}件`}
-            </p>
-          </div>
-        </div>
-
+    <section>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-sans text-base font-semibold tracking-normal">{t("writing.result.learningTitle")}</h2>
         {remainingCount > 1 && (
           <Button
             variant="ghost"
             size="sm"
-            className="text-xs"
+            className="-mr-2 text-muted-foreground"
             onClick={selectAll}
             disabled={saving}
           >
-            すべて選択
+            {t("writing.result.selectAll")}
           </Button>
         )}
       </div>
 
-      {/* Learning points grid */}
-      <div className="grid gap-2 sm:grid-cols-2">
+      <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
         {items.map((item) => {
           const isAdded = addedIds.has(item.id);
           const isSelected = selectedIds.has(item.id);
-          const isWord = item.type === "word";
+          const checkboxId = `learning-${item.id}`;
 
           return (
-            <div
-              key={item.id}
-              onClick={() => !isAdded && !saving && toggleSelection(item.id)}
-              role="button"
-              tabIndex={isAdded || saving ? -1 : 0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  if (!isAdded && !saving) toggleSelection(item.id);
-                }
-              }}
-              className={`
-                group relative flex items-start gap-3 rounded-xl border p-4
-                text-left transition-all duration-200
-                ${
-                  isAdded
-                    ? "border-primary/30 bg-primary/5 cursor-default"
-                    : isSelected
-                    ? "border-primary bg-primary/10 shadow-sm"
-                    : "border-border/60 bg-card hover:border-border hover:shadow-sm"
-                }
-                ${!isAdded && !saving && "cursor-pointer"}
-                ${(isAdded || saving) && "opacity-70"}
-              `}
-            >
-              {/* Checkbox */}
-              <div className="shrink-0 pt-0.5">
-                {isAdded ? (
-                  <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="h-3 w-3" />
-                  </div>
-                ) : (
-                  <Checkbox
-                    checked={isSelected}
-                    onCheckedChange={() => toggleSelection(item.id)}
-                    disabled={saving}
-                  />
-                )}
-              </div>
-
-              {/* Content */}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* Type indicator */}
-                  <span
-                    className={`
-                      inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium
-                      ${
-                        isWord
-                          ? "bg-sky-500/10 text-sky-600 dark:text-sky-400"
-                          : "bg-violet-500/10 text-violet-600 dark:text-violet-400"
-                      }
-                    `}
-                  >
-                    {isWord ? (
-                      <Type className="h-2.5 w-2.5" />
-                    ) : (
-                      <Quote className="h-2.5 w-2.5" />
-                    )}
-                    {isWord ? "単語" : "表現"}
+            <li key={item.id}>
+              <label
+                htmlFor={isAdded ? undefined : checkboxId}
+                className={`flex items-start gap-3 px-5 py-3.5 transition-colors duration-150 sm:px-6 ${
+                  isAdded ? "cursor-default" : "cursor-pointer hover:bg-muted/60"
+                } ${isSelected ? "bg-muted/60" : ""}`}
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center pt-1">
+                  {isAdded ? (
+                    <Check className="size-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Checkbox
+                      id={checkboxId}
+                      checked={isSelected}
+                      onCheckedChange={() => toggleSelection(item.id)}
+                      disabled={saving}
+                    />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span lang="en" className="font-medium">{item.term}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.type === "word" ? t("writing.result.learningWord") : t("writing.result.learningExpression")}
+                    </span>
                   </span>
-
-                  {/* Term */}
-                  <span className="font-mono font-semibold text-foreground">
-                    {item.term}
-                  </span>
-                </div>
-
-                {/* Meaning */}
-                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
-                  {item.meaning}
-                </p>
-              </div>
-
-              {/* Add indicator on hover */}
-              {!isAdded && !isSelected && (
-                <Plus className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-              )}
-            </div>
+                  <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">{item.meaning}</span>
+                </span>
+              </label>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      {/* Progress & Add button */}
-      <div
-        className={`
-          flex items-center justify-between rounded-xl border p-4
-          ${
-            remainingCount === 0
-              ? "border-primary/30 bg-primary/5"
-              : "border-dashed border-border/60 bg-muted/20"
-          }
-        `}
-      >
-        {remainingCount === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-primary">
-            <Sparkles className="h-4 w-4" />
-            すべて単語帳に追加しました！
-          </div>
-        ) : (
-          <>
-            <div className="text-sm text-muted-foreground">
-              {addedCount > 0 && (
-                <span className="mr-2">
-                  <Check className="mr-1 inline h-3.5 w-3.5 text-primary" />
-                  {addedCount}件追加済
-                </span>
-              )}
-              {selectedCount > 0 && (
-                <span className="font-medium text-foreground">
-                  {selectedCount}件選択中
-                </span>
-              )}
-              {selectedCount === 0 && addedCount === 0 && (
-                <span>覚えたい項目を選択</span>
-              )}
-            </div>
-
-            <Button
-              onClick={handleAddSelected}
-              disabled={saving || selectedCount === 0}
-              size="sm"
-              className="gap-2"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  追加中
-                </>
-              ) : (
-                <>
-                  <BookOpen className="h-3.5 w-3.5" />
-                  単語帳に追加
-                </>
-              )}
-            </Button>
-          </>
+      <div className="mt-3 flex min-h-9 items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {remainingCount === 0
+            ? t("writing.result.allAdded")
+            : selectedCount > 0
+            ? t("writing.result.selectedCount", { count: selectedCount })
+            : addedCount > 0
+            ? t("writing.result.addedCount", { count: addedCount })
+            : t("writing.result.selectPrompt")}
+        </p>
+        {remainingCount > 0 && (
+          <Button onClick={handleAddSelected} disabled={saving || selectedCount === 0} size="sm">
+            {saving ? (
+              <>
+                <Loader2 className="size-4 motion-safe:animate-spin" strokeWidth={1.75} />
+                {t("writing.result.adding")}
+              </>
+            ) : (
+              <>
+                <Plus className="size-4" strokeWidth={1.75} />
+                {t("writing.result.addToVocab")}
+              </>
+            )}
+          </Button>
         )}
       </div>
-    </div>
+    </section>
   );
 }
