@@ -130,14 +130,6 @@ export const STRUCTURE_ROLE_LABELS: Record<StructureRole, string> = {
   conclusion: "結論",
 };
 
-export const STRUCTURE_ROLE_COLORS: Record<StructureRole, { bg: string; border: string; text: string }> = {
-  opinion: { bg: "bg-emerald-500/10", border: "border-emerald-500/30", text: "text-emerald-600" },
-  reason: { bg: "bg-sky-500/10", border: "border-sky-500/30", text: "text-sky-600" },
-  example: { bg: "bg-amber-500/10", border: "border-amber-500/30", text: "text-amber-600" },
-  counter: { bg: "bg-violet-500/10", border: "border-violet-500/30", text: "text-violet-600" },
-  conclusion: { bg: "bg-rose-500/10", border: "border-rose-500/30", text: "text-rose-600" },
-};
-
 export interface StructureBlock {
   role: StructureRole;
   text: string;           // The actual text from user's answer

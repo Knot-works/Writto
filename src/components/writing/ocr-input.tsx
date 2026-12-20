@@ -4,21 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
-  Camera,
   Upload,
   X,
   Loader2,
   Check,
   RotateCcw,
-  FileImage,
-  Sparkles,
   AlertCircle,
-  PenLine,
-  FileText,
   ChevronLeft,
   ChevronRight,
-  CheckSquare,
-  Square,
 } from "lucide-react";
 import * as pdfjsLib from "pdfjs-dist";
 
@@ -434,22 +427,15 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
   const wordCount = editedText.trim() ? editedText.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
-            <Camera className="h-4 w-4 text-violet-600" />
-          </div>
-          <div>
-            <h3 className="font-medium">手書き認識</h3>
-            <p className="text-xs text-muted-foreground">
-              紙やiPadに書いた英文を読み取ります
-            </p>
-          </div>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-sans text-base font-semibold tracking-normal">手書き認識</h3>
+          <p className="mt-0.5 text-sm text-muted-foreground">紙やiPadに書いた英文を読み取ります。</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={onCancel}>
-          <X className="h-4 w-4" />
+        <Button variant="ghost" size="icon-sm" onClick={onCancel} aria-label="手書き認識を閉じる" className="-mr-1.5 text-muted-foreground">
+          <X className="h-4 w-4" strokeWidth={1.75} />
         </Button>
       </div>
 
@@ -458,7 +444,7 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
         <div
           onDrop={handleDrop}
           onDragOver={handleDragOver}
-          className="relative rounded-xl border-2 border-dashed border-border/60 bg-muted/30 p-8 transition-colors hover:border-primary/40 hover:bg-muted/50"
+          className="rounded-xl border border-dashed border-foreground/20 bg-muted/40 px-6 py-10 transition-colors duration-150 hover:border-foreground/30"
         >
           <input
             ref={fileInputRef}
@@ -469,31 +455,22 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
           />
 
           {pdfLoading ? (
-            <div className="flex flex-col items-center gap-4 py-4">
-              <Loader2 className="h-8 w-8 animate-spin text-violet-500" />
-              <p className="text-sm text-muted-foreground">PDFを読み込み中...</p>
+            <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground" role="status">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              PDFを読み込み中…
             </div>
           ) : (
             <div className="flex flex-col items-center gap-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-violet-500/10">
-                <FileImage className="h-8 w-8 text-violet-600" />
-              </div>
               <div className="space-y-1">
-                <p className="font-medium">画像またはPDFをドロップ</p>
+                <p className="font-medium">画像またはPDFをここにドロップ</p>
                 <p className="text-sm text-muted-foreground">
-                  JPEG, PNG, WebP, GIF, PDF（最大{MAX_FILE_SIZE_MB}MB）
+                  JPEG・PNG・WebP・GIF・PDF（{MAX_FILE_SIZE_MB}MBまで）
                 </p>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="gap-2"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Upload className="h-4 w-4" />
-                  ファイルを選択
-                </Button>
-              </div>
+              <Button variant="outline" className="gap-2" onClick={() => fileInputRef.current?.click()}>
+                <Upload className="h-4 w-4" strokeWidth={1.75} />
+                ファイルを選択
+              </Button>
             </div>
           )}
         </div>
@@ -502,36 +479,22 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
       {/* PDF Page Selection Step */}
       {step === "pdf-select" && pdfPages.length > 0 && (
         <div className="space-y-4">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-violet-600" />
-              <span className="text-sm font-medium">
-                ページを選択
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium">
+              ページを選択
               {selectedPages.length > 0 && (
-                <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700">
+                <span className="ml-2 font-normal tabular-nums text-muted-foreground">
                   {selectedPages.length}ページ選択中
                 </span>
               )}
-            </div>
-            <div className="flex items-center gap-2">
+            </p>
+            <div className="flex items-center gap-1">
               {pdfPages.length > 1 && (
                 <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={selectAllPages}
-                    className="h-7 text-xs"
-                  >
+                  <Button variant="ghost" size="sm" onClick={selectAllPages}>
                     すべて選択
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={deselectAllPages}
-                    className="h-7 text-xs"
-                  >
+                  <Button variant="ghost" size="sm" onClick={deselectAllPages}>
                     選択解除
                   </Button>
                 </>
@@ -542,88 +505,62 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
             </div>
           </div>
 
-          {/* Main content: Thumbnails + Preview */}
-          <div className="grid gap-4 lg:grid-cols-[200px_1fr]">
-            {/* Thumbnail sidebar */}
-            <div className="order-2 lg:order-1 min-w-0">
-              <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:max-h-[400px] lg:pb-0 lg:pr-2">
+          <div className="grid gap-4 lg:grid-cols-[180px_1fr]">
+            {/* Thumbnails */}
+            <div className="order-2 min-w-0 lg:order-1">
+              <div className="flex gap-3 overflow-x-auto p-1 lg:max-h-[420px] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
                 {pdfPages.map((page) => {
                   const isSelected = selectedPages.includes(page.pageNum);
                   const isPreview = previewPage === page.pageNum;
                   const selectionOrder = selectedPages.indexOf(page.pageNum) + 1;
 
                   return (
-                    <div
-                      key={page.pageNum}
-                      className="relative shrink-0"
-                    >
-                      {/* Thumbnail button for preview */}
+                    <div key={page.pageNum} className="relative shrink-0">
                       <button
+                        type="button"
                         onClick={() => setPreviewPage(page.pageNum)}
-                        className={`
-                          group relative overflow-hidden rounded-lg border-2 transition-all
-                          ${isPreview
-                            ? "border-violet-500 ring-2 ring-violet-500/20 shadow-lg"
+                        aria-label={`ページ ${page.pageNum} を表示`}
+                        aria-current={isPreview ? "true" : undefined}
+                        className={`relative block overflow-hidden rounded-lg border bg-white transition-colors duration-150 ${
+                          isPreview
+                            ? "border-primary ring-1 ring-primary"
                             : isSelected
-                              ? "border-violet-300 shadow-md"
-                              : "border-border/60 hover:border-violet-200"
-                          }
-                        `}
+                              ? "border-primary/50"
+                              : "border-border hover:border-foreground/25"
+                        }`}
                       >
                         <img
                           src={page.thumbnail}
-                          alt={`Page ${page.pageNum}`}
-                          className={`
-                            h-24 w-auto min-w-[68px] object-contain bg-white lg:h-auto lg:w-full
-                            ${isSelected ? "opacity-100" : "opacity-70 group-hover:opacity-100"}
-                          `}
+                          alt=""
+                          className={`h-24 w-auto min-w-[68px] object-contain lg:h-auto lg:w-full ${
+                            isSelected ? "" : "opacity-75"
+                          }`}
                         />
-                        {/* Selection overlay */}
-                        {isSelected && (
-                          <div className="absolute inset-0 bg-violet-500/10" />
-                        )}
-                        {/* Page number badge */}
-                        <div
-                          className={`
-                            absolute bottom-1 right-1 rounded px-1.5 py-0.5 text-[10px] font-bold
-                            ${isPreview
-                              ? "bg-violet-500 text-white"
-                              : "bg-black/60 text-white"
-                            }
-                          `}
-                        >
+                        <span className="absolute bottom-1 right-1 rounded bg-foreground/75 px-1.5 text-[10px] font-medium tabular-nums leading-4 text-background">
                           {page.pageNum}
-                        </div>
+                        </span>
                       </button>
 
-                      {/* Checkbox overlay */}
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           togglePageSelection(page.pageNum);
                         }}
-                        className={`
-                          absolute -left-1 -top-1 flex h-6 w-6 items-center justify-center rounded-md
-                          transition-all shadow-sm
-                          ${isSelected
-                            ? "bg-violet-500 text-white"
-                            : "bg-white border border-border/80 text-muted-foreground hover:border-violet-300 hover:text-violet-500"
-                          }
-                        `}
+                        aria-pressed={isSelected}
+                        aria-label={`ページ ${page.pageNum} を選択`}
+                        className={`absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md border transition-colors duration-150 ${
+                          isSelected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-card text-transparent hover:border-foreground/40"
+                        }`}
                       >
-                        {isSelected ? (
-                          <Check className="h-3.5 w-3.5" />
+                        {isSelected && selectedPages.length > 1 ? (
+                          <span className="text-[11px] font-semibold tabular-nums">{selectionOrder}</span>
                         ) : (
-                          <Square className="h-3.5 w-3.5" />
+                          <Check className="h-3.5 w-3.5" strokeWidth={2} />
                         )}
                       </button>
-
-                      {/* Selection order badge */}
-                      {isSelected && selectedPages.length > 1 && (
-                        <div className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-[10px] font-bold text-white shadow-sm">
-                          {selectionOrder}
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -631,67 +568,61 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
             </div>
 
             {/* Large preview */}
-            <div className="order-1 lg:order-2 min-w-0">
-              <div className="relative overflow-hidden rounded-xl border border-border/60 bg-white shadow-sm">
+            <div className="order-1 min-w-0 space-y-2 lg:order-2">
+              <div className="relative overflow-hidden rounded-xl border border-border bg-white">
                 {pagePreviewUrl ? (
                   <img
                     src={pagePreviewUrl}
-                    alt={`Page ${previewPage} preview`}
-                    className="mx-auto max-h-[400px] max-w-full w-auto object-contain"
+                    alt={`ページ ${previewPage} のプレビュー`}
+                    className="mx-auto max-h-[420px] w-auto max-w-full object-contain"
                   />
                 ) : (
                   <div className="flex h-[300px] items-center justify-center">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                   </div>
                 )}
+              </div>
 
-                {/* Quick selection toggle on preview */}
-                <button
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => togglePageSelection(previewPage)}
-                  className={`
-                    absolute left-3 top-3 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium shadow-md transition-all
-                    ${selectedPages.includes(previewPage)
-                      ? "bg-violet-500 text-white hover:bg-violet-600"
-                      : "bg-white/90 text-muted-foreground hover:bg-white hover:text-violet-600"
-                    }
-                  `}
+                  aria-pressed={selectedPages.includes(previewPage)}
+                  className={selectedPages.includes(previewPage) ? "border-primary text-primary" : ""}
                 >
                   {selectedPages.includes(previewPage) ? (
                     <>
-                      <CheckSquare className="h-4 w-4" />
+                      <Check className="h-4 w-4" strokeWidth={1.75} />
                       選択中
                     </>
                   ) : (
-                    <>
-                      <Square className="h-4 w-4" />
-                      選択
-                    </>
+                    "このページを選択"
                   )}
-                </button>
+                </Button>
 
-                {/* Page navigation overlay */}
                 {pdfPages.length > 1 && (
-                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/40 to-transparent px-3 py-2">
+                  <div className="flex items-center gap-1">
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0 text-white hover:bg-white/20"
+                      size="icon-sm"
+                      aria-label="前のページ"
                       onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
                       disabled={previewPage === 1}
                     >
-                      <ChevronLeft className="h-5 w-5" />
+                      <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                     </Button>
-                    <span className="rounded-full bg-black/50 px-3 py-1 text-xs font-medium text-white">
+                    <span className="min-w-12 text-center text-sm tabular-nums text-muted-foreground">
                       {previewPage} / {pdfPages.length}
                     </span>
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0 text-white hover:bg-white/20"
+                      size="icon-sm"
+                      aria-label="次のページ"
                       onClick={() => setPreviewPage((p) => Math.min(pdfPages.length, p + 1))}
                       disabled={previewPage === pdfPages.length}
                     >
-                      <ChevronRight className="h-5 w-5" />
+                      <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                     </Button>
                   </div>
                 )}
@@ -699,27 +630,17 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
             </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground">
+          <div className="flex flex-col-reverse items-stretch gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
               {selectedPages.length === 0
-                ? "認識するページを選択してください"
+                ? "読み取るページを選んでください。"
                 : selectedPages.length === 1
-                  ? `ページ ${selectedPages[0]} を認識します`
-                  : `${selectedPages.length}ページを順番に認識して結合します`
-              }
+                  ? `ページ ${selectedPages[0]} を読み取ります。`
+                  : `${selectedPages.length}ページを順番に読み取ってつなげます。`}
             </p>
-            <Button
-              className="gap-2"
-              onClick={handlePdfPageSelect}
-              disabled={pdfLoading || selectedPages.length === 0}
-            >
-              {pdfLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="h-4 w-4" />
-              )}
-              {selectedPages.length <= 1 ? "認識する" : `${selectedPages.length}ページを認識`}
+            <Button onClick={handlePdfPageSelect} disabled={pdfLoading || selectedPages.length === 0}>
+              {pdfLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {selectedPages.length <= 1 ? "文字を読み取る" : `${selectedPages.length}ページを読み取る`}
             </Button>
           </div>
         </div>
@@ -728,162 +649,94 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
       {/* Preview Step */}
       {step === "preview" && previewUrl && (
         <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-xl border border-border/60 bg-muted/30">
-            <img
-              src={previewUrl}
-              alt="Preview"
-              className="mx-auto max-h-[400px] max-w-full object-contain"
-            />
-            <div className="absolute right-2 top-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="h-8 w-8 p-0 shadow-md"
-                onClick={handleReset}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+          <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+            <img src={previewUrl} alt="選んだ画像" className="mx-auto max-h-[420px] max-w-full object-contain" />
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
               {error}
-            </div>
+            </p>
           )}
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={handleReset}>
               別のファイルを選択
             </Button>
-            <Button className="gap-2" onClick={handleProcess}>
-              <Sparkles className="h-4 w-4" />
-              文字を認識する
-            </Button>
+            <Button onClick={handleProcess}>文字を読み取る</Button>
           </div>
         </div>
       )}
 
       {/* Processing Step */}
       {step === "processing" && (
-        <div className="flex flex-col items-center gap-6 py-12">
-          <div className="relative">
-            <div className="h-20 w-20 rounded-full border-4 border-violet-500/20" />
-            <div className="absolute inset-0 h-20 w-20 rounded-full border-4 border-violet-500 border-t-transparent animate-spin" />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <Camera className="h-8 w-8 text-violet-500" />
-            </div>
-          </div>
-          <div className="text-center space-y-2">
-            <p className="font-medium text-lg">文字を認識中...</p>
-            {processingProgress ? (
-              <p className="text-sm text-muted-foreground">
-                ページ {processingProgress.current} / {processingProgress.total} を処理中
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                AIが画像から英文を読み取っています
-              </p>
-            )}
-          </div>
-          {/* Progress bar for multiple pages */}
+        <div className="flex flex-col items-center gap-3 py-12 text-center" role="status">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <p className="font-medium">文字を読み取っています</p>
+          <p className="text-sm tabular-nums text-muted-foreground">
+            {processingProgress
+              ? `ページ ${processingProgress.current} / ${processingProgress.total}`
+              : "画像から英文を読み取っています。"}
+          </p>
           {processingProgress && processingProgress.total > 1 && (
-            <div className="w-48">
-              <div className="h-1.5 w-full rounded-full bg-violet-100">
-                <div
-                  className="h-full rounded-full bg-violet-500 transition-all duration-300"
-                  style={{
-                    width: `${(processingProgress.current / processingProgress.total) * 100}%`,
-                  }}
-                />
-              </div>
+            <div className="mt-1 h-1 w-48 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-300 ease-out"
+                style={{
+                  transform: `scaleX(${processingProgress.current / processingProgress.total})`,
+                }}
+              />
             </div>
           )}
-          <div className="flex gap-1">
-            <span className="h-2 w-2 rounded-full bg-violet-500 animate-bounce" style={{ animationDelay: "0ms" }} />
-            <span className="h-2 w-2 rounded-full bg-violet-500 animate-bounce" style={{ animationDelay: "150ms" }} />
-            <span className="h-2 w-2 rounded-full bg-violet-500 animate-bounce" style={{ animationDelay: "300ms" }} />
-          </div>
         </div>
       )}
 
       {/* Confirm Step */}
       {step === "confirm" && (
         <div className="space-y-4">
-          {/* Success indicator */}
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
-            <Check className="h-4 w-4 text-emerald-600" />
-            <span className="text-sm font-medium text-emerald-700">
-              {selectedPages.length > 1
-                ? `${selectedPages.length}ページの認識完了！内容を確認・編集してください`
-                : "認識完了！内容を確認・編集してください"
-              }
-            </span>
-          </div>
-
-          {/* Preview thumbnail or page count */}
           <div className="flex items-start gap-4">
             {previewUrl ? (
-              <div className="shrink-0 overflow-hidden rounded-lg border border-border/60">
-                <img
-                  src={previewUrl}
-                  alt="Original"
-                  className="h-20 w-20 object-cover"
-                />
-              </div>
-            ) : selectedPages.length > 1 ? (
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-violet-50">
-                <div className="text-center">
-                  <FileText className="mx-auto h-6 w-6 text-violet-500" />
-                  <span className="text-xs font-medium text-violet-700">
-                    {selectedPages.length}ページ
-                  </span>
-                </div>
-              </div>
+              <img
+                src={previewUrl}
+                alt="読み取った画像"
+                className="h-16 w-16 shrink-0 rounded-lg border border-border object-cover"
+              />
             ) : null}
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-muted-foreground mb-1">
-                認識結果（編集可能）
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">
+                {selectedPages.length > 1
+                  ? `${selectedPages.length}ページを読み取りました`
+                  : "読み取りました"}
               </p>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">
-                  {wordCount}語
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 gap-1 text-xs"
-                  onClick={handleReset}
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  やり直す
-                </Button>
-              </div>
+              <p className="mt-0.5 text-sm text-muted-foreground">内容を確かめて、違うところは直してください。</p>
             </div>
           </div>
 
-          {/* Editable text */}
-          <Textarea
-            value={editedText}
-            onChange={(e) => setEditedText(e.target.value)}
-            rows={8}
-            placeholder="認識されたテキスト..."
-            className="min-h-[200px] resize-none text-base leading-relaxed"
-          />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label htmlFor="ocr-result" className="text-sm text-muted-foreground">
+                読み取った英文
+              </label>
+              <span className="text-sm tabular-nums text-muted-foreground">{wordCount}語</span>
+            </div>
+            <Textarea
+              id="ocr-result"
+              value={editedText}
+              onChange={(e) => setEditedText(e.target.value)}
+              rows={8}
+              lang="en"
+              className="min-h-[200px] resize-none rounded-xl bg-card text-base leading-[1.8] shadow-none"
+            />
+          </div>
 
-          {/* Actions */}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={handleReset}>
-              別のファイル
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" className="gap-1.5 text-muted-foreground" onClick={handleReset}>
+              <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+              やり直す
             </Button>
-            <Button
-              className="gap-2"
-              onClick={handleConfirm}
-              disabled={!editedText.trim()}
-            >
-              <PenLine className="h-4 w-4" />
-              この内容で添削する
+            <Button onClick={handleConfirm} disabled={!editedText.trim()}>
+              この英文を解答欄に入れる
             </Button>
           </div>
         </div>
@@ -891,15 +744,13 @@ export function OcrInput({ onComplete, onCancel }: OcrInputProps) {
 
       {/* Tips */}
       {step === "upload" && (
-        <div className="rounded-lg bg-muted/50 p-4">
-          <p className="text-xs font-medium text-muted-foreground mb-2">
-            きれいに認識するコツ
-          </p>
-          <ul className="space-y-1 text-xs text-muted-foreground">
-            <li>・ 明るい場所で撮影する</li>
-            <li>・ 紙は白っぽいものを使う</li>
-            <li>・ 文字がはっきり見えるように撮る</li>
-            <li>・ iPadのメモはPDFで書き出すと高精度</li>
+        <div>
+          <p className="text-sm font-medium">きれいに読み取るコツ</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-muted-foreground/60">
+            <li>明るい場所で撮る</li>
+            <li>白っぽい紙を使う</li>
+            <li>文字がはっきり見えるように撮る</li>
+            <li>iPadのメモはPDFで書き出すと精度が上がる</li>
           </ul>
         </div>
       )}

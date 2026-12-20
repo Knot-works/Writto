@@ -21,6 +21,15 @@ import {
 } from "@/types/quiz";
 
 const DEFAULT_QUESTION_COUNT = 10;
+
+// One column, vertically centered. Defined outside the page so children keep their state.
+function CenteredWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center py-4">
+      <div className="w-full max-w-lg">{children}</div>
+    </div>
+  );
+}
 const STORAGE_KEY = "writto-quiz-prefs";
 
 interface QuizPrefs {
@@ -275,19 +284,10 @@ export default function VocabularyQuizPage() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
-
-  // Wrapper for vertical centering
-  const CenteredWrapper = ({ children }: { children: React.ReactNode }) => (
-    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-4">
-      <div className="w-full max-w-md">
-        {children}
-      </div>
-    </div>
-  );
 
   // Ready state
   if (status === "ready") {

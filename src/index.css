@@ -5,8 +5,8 @@
 
 /* ============================================
    Writto Design System
-   Theme: 「書斎」— Warm study space
-   Font: DM Serif Display × DM Sans
+   Theme: paper and correction ink
+   Font: DM Serif Display × DM Sans (+ Shippori Mincho / Noto Sans JP)
    ============================================ */
 
 @theme inline {
@@ -43,6 +43,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-pen: var(--pen);
   --color-rank-s: var(--rank-s);
   --color-rank-a: var(--rank-a);
   --color-rank-b: var(--rank-b);
@@ -60,52 +61,54 @@
 :root {
   --radius: 0.625rem;
 
-  /* Fonts — loaded via Google Fonts in index.html */
-  --font-dm-sans: "DM Sans", system-ui, sans-serif;
-  --font-dm-serif: "DM Serif Display", serif;
+  /* Fonts — loaded via Google Fonts in index.html.
+     Latin first, then a face drawn for Japanese, then Korean. */
+  --font-dm-sans: "DM Sans", "Noto Sans JP", "Hiragino Sans", "Apple SD Gothic Neo",
+    "Malgun Gothic", system-ui, sans-serif;
+  --font-dm-serif: "DM Serif Display", "Shippori Mincho", "Noto Serif KR",
+    "Hiragino Mincho ProN", serif;
 
-  /* Background: Warm cream — like writing paper */
-  --background: oklch(0.965 0.008 80);
+  /* Surfaces: neutral, so the content carries the color */
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.185 0.02 160);
 
-  /* Cards: Clean white with subtle warmth */
-  --card: oklch(0.993 0.003 80);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.185 0.02 160);
 
-  /* Popover */
-  --popover: oklch(0.993 0.003 80);
+  --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.185 0.02 160);
 
-  /* Primary: Deep forest green — growth, learning */
+  /* Primary: Deep forest green — the one accent */
   --primary: oklch(0.35 0.06 165);
-  --primary-foreground: oklch(0.97 0.005 80);
+  --primary-foreground: oklch(0.985 0 0);
 
-  /* Secondary: Warm stone — subtle, grounded */
-  --secondary: oklch(0.93 0.008 80);
+  --secondary: oklch(0.96 0 0);
   --secondary-foreground: oklch(0.30 0.03 165);
 
-  /* Muted: Soft sage */
-  --muted: oklch(0.94 0.01 140);
-  --muted-foreground: oklch(0.48 0.03 160);
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: oklch(0.5 0.008 160);
 
-  /* Accent: Terracotta — warm CTAs, highlights */
-  --accent: oklch(0.62 0.12 50);
-  --accent-foreground: oklch(0.98 0.005 80);
+  /* Accent: shadcn's hover surface, kept neutral so green stays the only accent */
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.185 0.02 160);
+
+  /* Pen: vermilion correction ink (strike-throughs and fixes) */
+  --pen: oklch(0.55 0.18 32);
 
   /* Destructive */
   --destructive: oklch(0.55 0.2 25);
 
   /* Borders & Inputs */
-  --border: oklch(0.90 0.01 80);
-  --input: oklch(0.90 0.01 80);
+  --border: oklch(0.91 0 0);
+  --input: oklch(0.91 0 0);
   --ring: oklch(0.35 0.06 165);
 
-  /* Rank Colors */
-  --rank-s: oklch(0.65 0.18 145);
-  --rank-a: oklch(0.60 0.15 250);
-  --rank-b: oklch(0.62 0.12 50);
-  --rank-c: oklch(0.55 0.12 70);
-  --rank-d: oklch(0.50 0.12 25);
+  /* Rank Colors: ink for every rank, the brand green only for S */
+  --rank-s: var(--primary);
+  --rank-a: var(--foreground);
+  --rank-b: var(--foreground);
+  --rank-c: var(--foreground);
+  --rank-d: var(--foreground);
 
   /* Chart Colors */
   --chart-1: oklch(0.35 0.06 165);
@@ -115,18 +118,19 @@
   --chart-5: oklch(0.60 0.15 250);
 
   /* Sidebar */
-  --sidebar: oklch(0.97 0.005 80);
+  --sidebar: oklch(0.975 0 0);
   --sidebar-foreground: oklch(0.185 0.02 160);
   --sidebar-primary: oklch(0.35 0.06 165);
-  --sidebar-primary-foreground: oklch(0.97 0.005 80);
-  --sidebar-accent: oklch(0.94 0.01 140);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.955 0 0);
   --sidebar-accent-foreground: oklch(0.30 0.03 165);
-  --sidebar-border: oklch(0.90 0.01 80);
+  --sidebar-border: oklch(0.91 0 0);
   --sidebar-ring: oklch(0.35 0.06 165);
 
   /* Animation Easings */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark {
@@ -148,10 +152,11 @@
   --muted: oklch(0.25 0.015 160);
   --muted-foreground: oklch(0.65 0.02 160);
 
-  --accent: oklch(0.68 0.12 50);
-  --accent-foreground: oklch(0.16 0.015 160);
+  --accent: oklch(0.25 0 0);
+  --accent-foreground: oklch(0.93 0 0);
 
   --destructive: oklch(0.65 0.2 25);
+  --pen: oklch(0.7 0.16 32);
 
   --border: oklch(0.30 0.015 160);
   --input: oklch(0.30 0.015 160);
@@ -189,78 +194,12 @@
   }
 }
 
-/* Subtle paper texture overlay */
-.paper-texture {
-  background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
-}
-
-/* Writing area focus animation */
-.writing-area:focus-within {
-  box-shadow: 0 0 0 2px var(--primary), 0 4px 20px oklch(0.35 0.06 165 / 0.1);
-  transition: box-shadow 0.3s var(--ease-out-expo);
-}
-
 /* Rank badge styles */
 .rank-s { color: var(--rank-s); }
 .rank-a { color: var(--rank-a); }
 .rank-b { color: var(--rank-b); }
 .rank-c { color: var(--rank-c); }
 .rank-d { color: var(--rank-d); }
-
-/* ============================================
-   Nani-inspired Animations
-   ============================================ */
-
-/* Fade in with slide up */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Fade in only */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-/* Scale in */
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* Staggered animation classes */
-.animate-fade-in {
-  animation: fadeIn 0.4s var(--ease-out-expo) forwards;
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s var(--ease-out-expo) forwards;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.4s var(--ease-out-expo) forwards;
-}
-
-/* Staggered delays for list items */
-.stagger-1 { animation-delay: 0.05s; opacity: 0; }
-.stagger-2 { animation-delay: 0.1s; opacity: 0; }
-.stagger-3 { animation-delay: 0.15s; opacity: 0; }
-.stagger-4 { animation-delay: 0.2s; opacity: 0; }
-.stagger-5 { animation-delay: 0.25s; opacity: 0; }
-.stagger-6 { animation-delay: 0.3s; opacity: 0; }
 
 /* Skeleton loader */
 @keyframes shimmer {
@@ -272,7 +211,7 @@
   background: linear-gradient(
     90deg,
     var(--muted) 25%,
-    oklch(0.96 0.01 80) 50%,
+    oklch(0.98 0 0) 50%,
     var(--muted) 75%
   );
   background-size: 200% 100%;
@@ -280,203 +219,87 @@
   border-radius: var(--radius);
 }
 
-/* Progress pulse for grading */
-@keyframes gradingPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
-
-.grading-pulse {
-  animation: gradingPulse 1.5s ease-in-out infinite;
-}
-
-/* Hover scale effect (Nani-style) */
-.hover-scale {
-  transition: transform 0.2s var(--ease-out-expo);
-}
-.hover-scale:hover {
-  transform: scale(1.02);
-}
-
-/* Card hover effect */
-.card-hover {
-  transition: box-shadow 0.2s var(--ease-out-expo), transform 0.2s var(--ease-out-expo);
-}
-.card-hover:hover {
-  box-shadow: 0 4px 20px oklch(0 0 0 / 0.08);
-  transform: translateY(-2px);
-}
-
-/* Button micro-interaction */
-.btn-bounce:active {
-  transform: scale(0.97);
-}
-
-/* Success checkmark animation */
-@keyframes checkmark {
-  0% { stroke-dashoffset: 24; }
-  100% { stroke-dashoffset: 0; }
-}
-
-.animate-checkmark {
-  stroke-dasharray: 24;
-  animation: checkmark 0.3s var(--ease-out-expo) forwards;
-}
-
 /* ============================================
-   Billing Toggle Component
+   Public site (landing and text pages)
    ============================================ */
 
-/* Price counter animation */
-@keyframes priceSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.site {
+  font-synthesis-weight: none;
 }
 
-@keyframes priceSlideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.site h1,
+.site h2 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-.price-animate-up {
-  animation: priceSlideUp 0.35s var(--ease-out-expo) forwards;
+.site:lang(ja) {
+  line-break: strict;
 }
 
-.price-animate-down {
-  animation: priceSlideDown 0.35s var(--ease-out-expo) forwards;
+/* Break Japanese at phrase boundaries where the browser supports it */
+.site :is(h1, h2, h3, p, dd, li):lang(ja) {
+  word-break: auto-phrase;
 }
 
-/* Billing toggle pill */
-.billing-toggle {
+.site:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* Correction mark: the wrong word gets struck in pen, the fix sits above it */
+.pen-fix {
   position: relative;
-  display: inline-flex;
-  padding: 5px;
-  background: var(--muted);
-  border-radius: 20px;
-  gap: 0;
+  display: inline-block;
 }
 
-.billing-toggle-option {
+.pen-fix del {
   position: relative;
-  z-index: 1;
-  padding: 12px 24px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted-foreground);
-  background: transparent;
-  border: none;
-  border-radius: 16px;
-  cursor: pointer;
-  transition: color 0.25s var(--ease-out-expo);
+  text-decoration: none;
 }
 
-.billing-toggle-option:hover:not(.active) {
-  color: var(--foreground);
-}
-
-.billing-toggle-option.active {
-  color: var(--primary-foreground);
-}
-
-.billing-toggle-indicator {
+.pen-fix del::after {
+  content: "";
   position: absolute;
-  top: 5px;
-  left: 5px;
-  height: calc(100% - 10px);
-  background: var(--primary);
-  border-radius: 16px;
-  transition: transform 0.35s var(--ease-out-expo), width 0.35s var(--ease-out-expo);
-  box-shadow: 0 2px 8px oklch(0.35 0.06 165 / 0.2);
+  left: -0.1em;
+  right: -0.1em;
+  top: 55%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--pen);
+  transform-origin: left center;
 }
 
-/* Discount badge pulse */
-@keyframes badgePulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+.pen-fix ins {
+  position: absolute;
+  left: 50%;
+  bottom: 70%;
+  translate: -50% 0;
+  color: var(--pen);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.discount-badge {
-  animation: badgePulse 2s ease-in-out infinite;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .pen-fix del::after {
+    animation: pen-strike 320ms var(--ease-out) var(--pen-delay, 0ms) both;
+  }
 
-/* Feature list stagger */
-.feature-item {
-  opacity: 0;
-  transform: translateX(-8px);
-  animation: featureSlideIn 0.4s var(--ease-out-expo) forwards;
-}
-
-@keyframes featureSlideIn {
-  to {
-    opacity: 1;
-    transform: translateX(0);
+  .pen-fix ins {
+    animation: pen-write 240ms var(--ease-out) calc(var(--pen-delay, 0ms) + 200ms) both;
   }
 }
 
-.feature-item:nth-child(1) { animation-delay: 0.05s; }
-.feature-item:nth-child(2) { animation-delay: 0.1s; }
-.feature-item:nth-child(3) { animation-delay: 0.15s; }
-.feature-item:nth-child(4) { animation-delay: 0.2s; }
-.feature-item:nth-child(5) { animation-delay: 0.25s; }
-
-/* ============================================
-   Grading Progress Animations
-   ============================================ */
-
-/* Stage progress pulse - subtle glow effect */
-@keyframes stagePulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 oklch(0.35 0.06 165 / 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 6px oklch(0.35 0.06 165 / 0);
-  }
+@keyframes pen-strike {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
-.stage-pulse {
-  animation: stagePulse 1.5s ease-in-out infinite;
+@keyframes pen-write {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }
-
-.dark .stage-pulse {
-  animation-name: stagePulseDark;
-}
-
-@keyframes stagePulseDark {
-  0%, 100% {
-    box-shadow: 0 0 0 0 oklch(0.65 0.10 165 / 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 6px oklch(0.65 0.10 165 / 0);
-  }
-}
-
-/* Result reveal animation - for when grading completes */
-@keyframes resultReveal {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
-
-.animate-result-reveal {
-  animation: resultReveal 0.6s var(--ease-out-expo) forwards;
-}
-

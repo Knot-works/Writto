@@ -32,14 +32,30 @@
     "actions": {
       "viewResult": "結果",
       "retry": "再挑戦",
-      "startSameMode": "同じモードで練習",
+      "startSameMode": "このお題で書く",
       "nextChallenge": "次のお題に挑戦"
     },
     "modes": {
       "selectAnother": "別のモードを選ぶ"
     },
     "continuePrompt": "続けて練習すると効果的です",
-    "firstWritingTooltip": "先ほどの結果を詳しく見てみましょう！"
+    "firstWritingTooltip": "さっきの添削結果はここから開けます",
+    "score": {
+      "title": "スコア",
+      "overall": "総合",
+      "streak": "連続日数",
+      "streakValue": "{{count}}日",
+      "total": "累計",
+      "totalValue": "{{count}}回",
+      "trend": {
+        "up": "上昇中",
+        "down": "下降中",
+        "stable": "横ばい"
+      },
+      "emptyTitle": "まだスコアがありません",
+      "emptyDescription": "1本書くと、ここにランクが表示されます。"
+    },
+    "feedbackButton": "ご意見を送る"
   },
   "settings": {
     "title": "設定",
@@ -178,6 +194,11 @@
       "description": "検索条件を変更してください"
     },
     "emptyDeck": "このデッキは空です",
+    "review": {
+      "new": "未復習",
+      "due": "復習の時期",
+      "next": "次の復習 {{date}}"
+    },
     "source": "出典",
     "dictionaryEmptyMessage": "単語や表現を検索して単語帳に追加できます",
     "addDialog": {
@@ -231,7 +252,7 @@
     "title": "間違いノート",
     "subtitle": "過去の添削から抽出された改善ポイント",
     "periodFilter": {
-      "label": "期間:",
+      "label": "期間",
       "7d": "7日間",
       "30d": "30日間",
       "3m": "3ヶ月",
@@ -263,7 +284,7 @@
     "emptyFilteredDescription": "フィルターを変更してみてください",
     "startPractice": "最初の練習をする",
     "toast": {
-      "overcomeSuccess": "克服しました!",
+      "overcomeSuccess": "克服済みにしました",
       "deleteFailed": "削除に失敗しました"
     },
     "summary": {
@@ -272,7 +293,7 @@
       "vocabularyFocus": "語彙の選択に課題があります。類義語の使い分けを意識しましょう。",
       "structureFocus": "文章構成に改善の余地があります。接続詞の使い方を練習しましょう。",
       "contentFocus": "内容面での改善ポイントがあります。具体例を増やしましょう。",
-      "goodProgress": "良いペースで学習が進んでいます！"
+      "goodProgress": "目立つ傾向はありません。この調子で続けましょう。"
     }
   },
   "writing": {
@@ -371,7 +392,25 @@
       "gradingFailed": "添削に失敗しました",
       "continuePrompt": "続けて練習すると効果的です",
       "practicesSameMode": "同じモードで練習",
-      "nextChallenge": "次のお題に挑戦"
+      "nextChallenge": "次のお題に挑戦",
+      "prompt": "お題",
+      "yourAnswer": "あなたの英文",
+      "correctionCount": "修正 {{count}}か所",
+      "askAbout": "詳しく聞く",
+      "noCorrections": "直すところはありませんでした。",
+      "structureTitle": "文章構成",
+      "structureNone": "（なし）",
+      "learningTitle": "単語帳に追加",
+      "learningWord": "単語",
+      "learningExpression": "表現",
+      "selectAll": "すべて選択",
+      "addToVocab": "単語帳に追加",
+      "adding": "追加中",
+      "allAdded": "すべて単語帳に追加しました。",
+      "addedCount": "{{count}}件追加済み",
+      "selectedCount": "{{count}}件選択中",
+      "selectPrompt": "覚えたい項目を選んでください。",
+      "addFailed": "一部の項目を追加できませんでした。もう一度お試しください。"
     }
   },
   "onboarding": {
@@ -449,8 +488,8 @@
       "gradingError": "添削に失敗しました。スキップして続けることができます。"
     },
     "success": {
-      "title": "おめでとうございます！",
-      "message": "はじめてのライティングが完了しました",
+      "title": "はじめての添削が届きました",
+      "message": "直すところを確かめてから、学習をはじめましょう。",
       "corrections": "修正ポイント",
       "correctionsCount": "{{count}}件"
     },
@@ -567,7 +606,7 @@
       "listenPronunciation": "発音を聞く"
     },
     "feedback": {
-      "correct": "正解！",
+      "correct": "正解",
       "incorrect": "不正解",
       "questionLabel": "問題",
       "answerLabel": "答え",
@@ -577,10 +616,10 @@
     "result": {
       "title": "クイズが終了しました",
       "score": "{{correct}} / {{total}}",
-      "perfect": "パーフェクト！",
-      "great": "すばらしい！",
-      "good": "よくできました！",
-      "tryAgain": "もう一度挑戦しよう！",
+      "perfect": "全問正解",
+      "great": "よくできました",
+      "good": "あと少しです",
+      "tryAgain": "間違えた単語を復習しましょう",
       "retry": "もう一度",
       "finish": "単語帳に戻る",
       "accuracy": "正答率",

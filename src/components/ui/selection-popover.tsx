@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { MessageCircle } from "lucide-react";
 
 interface SelectionPopoverProps {
@@ -13,6 +14,7 @@ interface PopoverPosition {
 }
 
 export function SelectionPopover({ children, onAsk, className }: SelectionPopoverProps) {
+  const { t } = useTranslation("app");
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedText, setSelectedText] = useState("");
   const [position, setPosition] = useState<PopoverPosition | null>(null);
@@ -101,25 +103,19 @@ export function SelectionPopover({ children, onAsk, className }: SelectionPopove
       {isVisible && position && (
         <div
           data-selection-popover
-          className="absolute z-50 animate-fade-in"
+          className="absolute z-50 animate-in fade-in-0 duration-150 motion-reduce:animate-none"
           style={{
             left: `${position.x}px`,
             top: `${position.y}px`,
           }}
         >
           <button
+            type="button"
             onClick={handleClick}
-            className="
-              flex items-center gap-1.5 rounded-full
-              bg-primary px-3 py-1.5
-              text-xs font-medium text-primary-foreground
-              shadow-lg shadow-primary/25
-              transition-all hover:scale-105 hover:shadow-xl
-              active:scale-95
-            "
+            className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground shadow-[0_4px_12px_rgb(0_0_0/0.12)] transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.97]"
           >
-            <MessageCircle className="h-3 w-3" />
-            質問する
+            <MessageCircle className="size-3.5" strokeWidth={1.75} />
+            {t("writing.result.askQuestion")}
           </button>
         </div>
       )}

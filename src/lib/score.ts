@@ -4,6 +4,7 @@ import {
   type WritingSkillScore,
   RANK_SCORES,
   SKILL_WEIGHTS,
+  getRankColor,
 } from "@/types";
 
 /**
@@ -160,20 +161,5 @@ function averageOverallScore(writings: Writing[]): number {
  * Get rank color class
  */
 export function getRankColorClass(rank: Rank): string {
-  if (rank === "S") return "text-amber-500";
-  if (rank.startsWith("A")) return "text-amber-500";
-  if (rank.startsWith("B")) return "text-emerald-500";
-  if (rank.startsWith("C")) return "text-sky-500";
-  return "text-slate-500";
-}
-
-/**
- * Get gradient color for rank
- */
-export function getRankGradient(rank: Rank): string {
-  if (rank === "S") return "from-amber-400 to-orange-500";
-  if (rank.startsWith("A")) return "from-amber-400 to-orange-500";
-  if (rank.startsWith("B")) return "from-emerald-400 to-teal-500";
-  if (rank.startsWith("C")) return "from-sky-400 to-blue-500";
-  return "from-slate-400 to-slate-500";
+  return getRankColor(rank);
 }
